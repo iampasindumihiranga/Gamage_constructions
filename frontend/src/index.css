@@ -1,0 +1,677 @@
+/* ==============================================================================
+   Gamage Goods Rental Management - Theme & Global Styles
+   Palette: Dark Navy Blue (#0f172a / #1e293b), Crisp White, Teal Accent (#0d9488 / #14b8a6)
+   ============================================================================== */
+
+:root {
+  --app-navy-dark: #0f172a;       /* slate-900 */
+  --app-navy-surface: #1e293b;    /* slate-800 */
+  --app-navy-light: #334155;      /* slate-700 */
+  --app-teal-primary: #0d9488;    /* teal-600 */
+  --app-teal-light: #14b8a6;      /* teal-500 */
+  --app-teal-soft: #f0fdfa;       /* teal-50 */
+  --app-teal-border: #99f6e4;     /* teal-200 */
+  --app-bg: #f8fafc;              /* slate-50 */
+  --app-card-bg: #ffffff;
+  --app-text-main: #0f172a;
+  --app-text-muted: #64748b;
+  --app-border: #e2e8f0;
+  
+  --sidebar-width: 260px;
+  --topbar-height: 64px;
+}
+
+
+
+/* ------------------------------------------------------------------------------
+   Uniform Typography System (Consistent Font & Size Across Entire App)
+   ------------------------------------------------------------------------------ */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--app-bg);
+  color: var(--app-text-main);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+  font-size: 14px !important;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Ensure consistent font & size for all controls and elements */
+button, input, select, textarea, .form-control, .form-select, .btn, .table, td, th, .badge, .card, p, span, div, a {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+}
+
+/* Standardized Table Typography */
+.table th, .table-custom th {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+}
+
+.table td, .table-custom td {
+  font-size: 14px !important;
+}
+
+/* Standardized Badges */
+.badge {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+/* Standardized Buttons */
+.btn {
+  font-size: 14px !important;
+}
+.btn-sm {
+  font-size: 13px !important;
+}
+.btn-lg {
+  font-size: 15px !important;
+}
+
+/* Standardized Form Inputs */
+.form-control, .form-select {
+  font-size: 14px !important;
+}
+
+/* Standardized Headings */
+h1, .h1 { font-size: 1.5rem !important; font-weight: 700 !important; }
+h2, .h2 { font-size: 1.35rem !important; font-weight: 700 !important; }
+h3, .h3 { font-size: 1.2rem !important; font-weight: 700 !important; }
+h4, .h4 { font-size: 1.1rem !important; font-weight: 600 !important; }
+h5, .h5 { font-size: 1rem !important; font-weight: 600 !important; }
+h6, .h6 { font-size: 0.95rem !important; font-weight: 600 !important; }
+
+/* ------------------------------------------------------------------------------
+   Touch Targets & Responsiveness
+   ------------------------------------------------------------------------------ */
+button, 
+.btn,
+.nav-link,
+.dropdown-item {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ------------------------------------------------------------------------------
+   App Layout Grid
+   ------------------------------------------------------------------------------ */
+.app-container {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+/* Desktop Sidebar */
+.desktop-sidebar {
+  width: var(--sidebar-width);
+  background-color: var(--app-navy-dark);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1020;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  transition: width 0.3s ease;
+}
+
+.sidebar-brand {
+  height: var(--topbar-height);
+  display: flex;
+  align-items: center;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 0.75rem;
+}
+
+.sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  color: #94a3b8;
+  text-decoration: none;
+  font-size: 0.925rem;
+  font-weight: 500;
+  border-radius: 8px;
+  margin-bottom: 0.25rem;
+  transition: all 0.15s ease-in-out;
+}
+
+.sidebar-nav-item:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.sidebar-nav-item.active {
+  color: #ffffff;
+  background-color: var(--app-teal-primary);
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.35);
+}
+
+.sidebar-footer {
+  padding: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+/* Main Content Area */
+.main-wrapper {
+  flex: 1;
+  margin-left: var(--sidebar-width);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-width: 0; /* prevents flex child blowout */
+  overflow-x: hidden;
+  transition: margin-left 0.3s ease;
+}
+
+.main-topbar {
+  height: var(--topbar-height);
+  background-color: var(--app-card-bg);
+  border-bottom: 1px solid var(--app-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 1010;
+}
+
+.main-content {
+  flex: 1;
+  padding: 1.5rem;
+  background-color: var(--app-bg);
+}
+
+/* ------------------------------------------------------------------------------
+   Mobile Navigation Drawer & Responsive Adjustments
+   ------------------------------------------------------------------------------ */
+@media (max-width: 991.98px) {
+  .desktop-sidebar {
+    display: none;
+  }
+
+  .main-wrapper {
+    margin-left: 0;
+  }
+
+  .main-topbar {
+    padding: 0 0.85rem;
+  }
+
+  .main-content {
+    padding: 0.85rem 0.6rem;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Offcanvas Mobile Drawer styling */
+.mobile-drawer {
+  background-color: var(--app-navy-dark) !important;
+  color: #f8fafc;
+  width: 280px !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mobile-drawer .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* ------------------------------------------------------------------------------
+   Mobile Bottom Navigation Bar (Phones & Small Tablets)
+   ------------------------------------------------------------------------------ */
+.mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 62px;
+  background-color: var(--app-navy-dark);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: 1030;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.2);
+}
+
+.mobile-bottom-nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: #94a3b8;
+  padding: 8px 0 6px 0;
+  font-size: 11px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  min-height: unset !important;
+}
+
+.mobile-bottom-nav-item:hover,
+.mobile-bottom-nav-item:focus {
+  color: #f1f5f9;
+}
+
+.mobile-bottom-nav-item.active {
+  color: #2dd4bf;
+  font-weight: 600;
+}
+
+.mobile-bottom-nav-item.active svg {
+  transform: translateY(-2px);
+  color: #2dd4bf;
+}
+
+.mobile-bottom-nav-label {
+  font-size: 11px;
+  margin-top: 3px;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------------------------
+   Modern Component Styles (Cards, Badges, Buttons)
+   ------------------------------------------------------------------------------ */
+.card-custom {
+  background: var(--app-card-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-custom:hover {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.badge-teal {
+  background-color: var(--app-teal-soft);
+  color: var(--app-teal-primary);
+  border: 1px solid var(--app-teal-border);
+  font-weight: 600;
+  padding: 0.35em 0.65em;
+  border-radius: 6px;
+}
+
+.btn-teal {
+  background-color: var(--app-teal-primary);
+  border-color: var(--app-teal-primary);
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.btn-teal:hover, .btn-teal:focus {
+  background-color: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+.btn-outline-teal {
+  color: var(--app-teal-primary);
+  border-color: var(--app-teal-primary);
+  background-color: transparent;
+  font-weight: 500;
+}
+
+.btn-outline-teal:hover, .btn-outline-teal:focus, .btn-outline-teal.active {
+  background-color: var(--app-teal-primary);
+  border-color: var(--app-teal-primary);
+  color: #ffffff;
+}
+
+.btn-outline-navy {
+  color: var(--app-navy-dark);
+  border-color: var(--app-border);
+  background-color: #ffffff;
+}
+
+.btn-outline-navy:hover {
+  background-color: #f1f5f9;
+  color: var(--app-navy-dark);
+}
+
+/* ------------------------------------------------------------------------------
+   Responsive Tables
+   ------------------------------------------------------------------------------ */
+.table-responsive-custom {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+  border: 1px solid var(--app-border);
+}
+
+.table-custom {
+  margin-bottom: 0;
+  width: 100%;
+}
+
+.table-custom th {
+  background-color: #f8fafc;
+  color: var(--app-text-muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.table-custom td {
+  padding: 0.85rem 1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--app-border);
+}
+
+/* ------------------------------------------------------------------------------
+   Teal Utility Classes & Animations
+   ------------------------------------------------------------------------------ */
+.text-teal {
+  color: var(--app-teal-primary) !important;
+}
+
+.bg-teal {
+  background-color: var(--app-teal-primary) !important;
+}
+
+.bg-teal-subtle {
+  background-color: var(--app-teal-soft) !important;
+}
+
+.border-teal {
+  border-color: var(--app-teal-primary) !important;
+}
+
+.border-teal-subtle {
+  border-color: var(--app-teal-border) !important;
+}
+
+.hover-bg {
+  transition: background-color 0.15s ease-in-out;
+}
+
+.hover-bg:hover {
+  background-color: #f1f5f9;
+}
+
+.spin-animation {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------------------------------
+   Mobile Phone & Small Screen Responsive Enhancements
+   ------------------------------------------------------------------------------ */
+@media (max-width: 768px) {
+  /* Prevent mobile browser auto-zoom on input focus */
+  input[type="text"],
+  input[type="number"],
+  input[type="password"],
+  input[type="email"],
+  input[type="search"],
+  select,
+  textarea,
+  .form-control,
+  .form-select {
+    font-size: 16px !important;
+  }
+
+  /* Table responsiveness & touch scrolling */
+  .table-responsive,
+  .table-responsive-custom {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 10px;
+    margin-bottom: 0.5rem;
+  }
+
+  .table-responsive table,
+  .table-responsive-custom table {
+    min-width: 620px;
+  }
+
+  .table th, .table td,
+  .table-custom th, .table-custom td {
+    padding: 0.65rem 0.6rem !important;
+  }
+
+  /* Compact button styling on phones */
+  .btn {
+    min-height: 38px;
+    font-size: 13.5px !important;
+  }
+
+  .btn-sm {
+    min-height: 32px;
+    font-size: 12.5px !important;
+    padding: 0.25rem 0.5rem !important;
+  }
+}
+
+/* ------------------------------------------------------------------------------
+   Universal Modal Architecture (Desktop, Tablet, Mobile & Short Viewports)
+   ------------------------------------------------------------------------------ */
+.modal {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 0.5rem !important;
+}
+
+/* Modal Dialog Sizing & Centering */
+.modal-dialog {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  margin: 1.5rem auto !important;
+  min-height: calc(100% - 3rem) !important;
+  max-width: min(94vw, 620px) !important;
+  width: 100% !important;
+}
+
+.modal-dialog.modal-lg {
+  max-width: min(95vw, 820px) !important;
+}
+
+.modal-dialog.modal-xl {
+  max-width: min(96vw, 1100px) !important;
+}
+
+/* Disable Bootstrap's ::before pseudo-element on modal-dialog-centered which pushes modals into negative top space */
+.modal-dialog-centered::before {
+  display: none !important;
+}
+
+.modal-dialog-centered {
+  min-height: calc(100% - 3rem) !important;
+  align-items: center !important;
+}
+
+/* Modal Content Container */
+.modal-content {
+  background-color: #ffffff !important;
+  background-clip: padding-box !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--app-border) !important;
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.25), 0 8px 10px -6px rgba(15, 23, 42, 0.2) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: calc(100dvh - 3rem) !important;
+  max-height: calc(100vh - 3rem) !important;
+  overflow: hidden !important;
+  position: relative !important;
+  width: 100% !important;
+}
+
+/* Direct child form in modal-content MUST be a flex column container */
+.modal-content > form {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+}
+
+/* Modal Header - Stays sticky/fixed at top */
+.modal-header {
+  flex-shrink: 0 !important;
+  background-color: #ffffff !important;
+  border-bottom: 1px solid var(--app-border) !important;
+  padding: 1rem 1.25rem !important;
+}
+
+.modal-header.bg-light {
+  background-color: #f8fafc !important;
+}
+
+/* Modal Body - Always scrolls smoothly if content exceeds available height */
+.modal-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important; /* overrides any hardcoded inline maxHeight */
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 1.25rem !important;
+  background-color: #ffffff !important;
+}
+
+/* Modal Footer - Stays sticky/fixed at bottom */
+.modal-footer {
+  flex-shrink: 0 !important;
+  background-color: #f8fafc !important;
+  border-top: 1px solid var(--app-border) !important;
+  padding: 0.85rem 1.25rem !important;
+}
+
+/* Responsive adjustments for phones, tablets and low-height viewports (height <= 680px or width <= 768px) */
+@media (max-width: 768px), (max-height: 680px) {
+  .modal-dialog {
+    margin: 0.5rem auto !important;
+    min-height: calc(100% - 1rem) !important;
+    max-height: calc(100dvh - 1rem) !important;
+    max-height: calc(100vh - 1rem) !important;
+    max-width: 96vw !important;
+    justify-content: flex-start !important;
+  }
+
+  .modal-dialog-centered {
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+  }
+
+  .modal-content {
+    max-height: calc(100dvh - 1rem) !important;
+    max-height: calc(100vh - 1rem) !important;
+    border-radius: 14px !important;
+  }
+
+  .modal-header {
+    padding: 0.85rem 1rem !important;
+  }
+
+  .modal-body {
+    padding: 1rem !important;
+  }
+
+  .modal-footer {
+    padding: 0.75rem 1rem !important;
+  }
+}
+
+@media (max-width: 576px) {
+  .container-fluid {
+    padding-left: 0.6rem !important;
+    padding-right: 0.6rem !important;
+  }
+
+  .card-body {
+    padding: 0.85rem !important;
+  }
+
+  .card-header {
+    padding: 0.75rem 0.85rem !important;
+  }
+
+  /* Headings on mobile phones */
+  h1, .h1 { font-size: 1.3rem !important; }
+  h2, .h2 { font-size: 1.2rem !important; }
+  h3, .h3 { font-size: 1.1rem !important; }
+  h4, .h4 { font-size: 1.05rem !important; }
+  h5, .h5 { font-size: 0.95rem !important; }
+  h6, .h6 { font-size: 0.9rem !important; }
+
+  /* Modal footer buttons side by side on mobile for clean touch layout */
+  .modal-footer {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 0.5rem !important;
+  }
+
+  .modal-footer .btn {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    justify-content: center !important;
+    margin: 0 !important;
+  }
+
+  /* Compact spacing & touch friendly sizes */
+  .gap-3 {
+    gap: 0.75rem !important;
+  }
+  
+  .p-4 {
+    padding: 1rem !important;
+  }
+
+  .btn {
+    min-height: 40px;
+  }
+}
+
+/* ------------------------------------------------------------------------------
+   Hide number input spinners (arrows) to allow direct typing
+   ------------------------------------------------------------------------------ */
+input.no-spinners::-webkit-inner-spin-button,
+input.no-spinners::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input.no-spinners {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+

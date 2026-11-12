@@ -1,0 +1,564 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Wrench,
+  Users,
+  RotateCcw,
+  HardHat,
+  LogOut,
+  Shield,
+  ShoppingCart,
+  History,
+  Settings,
+  Key,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  AlertCircle,
+  Lock
+} from 'lucide-react';
+import { useGoods } from '../context/GoodsContext';
+import { useRentals } from '../context/RentalContext';
+import authService from '../services/authService';
+
+// Main navigation items for Admin Management
+const NAVIGATION_ITEMS = [
+  { path: '/goods', label: '1. Goods', icon: Wrench },
+  { path: '/customers', label: '2. Customers', icon: Users },
+  { path: '/rentals', label: '3. Borrow Equipment', icon: ShoppingCart },
+  { path: '/returns', label: '4. Returns', icon: RotateCcw },
+  { path: '/return-history', label: '5. Return History', icon: History }
+];
+
+export default function MainLayout() {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+
+  // Password Change Form State
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
+  const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
+
+  const settingsMenuRef = useRef(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { goods } = useGoods();
+  const { rentals, cart, returnLogs } = useRentals();
+
+  const currentUser = authService.getCurrentUser();
+
+  // Clear any residual theme settings
+  useEffect(() => {
+    document.documentElement.removeAttribute('data-theme');
+    document.body.classList.remove('dark-mode');
+    localStorage.removeItem('gamage_theme');
+  }, []);
+
+  // Handle outside click to close settings menu
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (settingsMenuRef.current && !settingsMenuRef.current.contains(e.target)) {
+        setSettingsOpen(false);
+      }
+    };
+    if (settingsOpen) {
+      document.addEventListener('mousedown', handleOutsideClick);
+      document.addEventListener('touchstart', handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('touchstart', handleOutsideClick);
+    };
+  }, [settingsOpen]);
+
+  const handleLogout = () => {
+    setSettingsOpen(false);
+    authService.logout();
+    navigate('/login', { replace: true });
+  };
+
+  const openPasswordModal = () => {
+    setSettingsOpen(false);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordError('');
+    setPasswordSuccess('');
+    setShowPasswordModal(true);
+  };
+
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    setPasswordError('');
+    setPasswordSuccess('');
+
+    if (!currentPassword.trim()) {
+      setPasswordError('Please enter your current password.');
+      return;
+    }
+    if (!newPassword.trim() || newPassword.length < 6) {
+      setPasswordError('New password must be at least 6 characters long.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+
+    setIsSubmittingPassword(true);
+    try {
+      await authService.changePassword(currentPassword, newPassword);
+      setPasswordSuccess('Password successfully updated!');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setTimeout(() => {
+        setShowPasswordModal(false);
+        setPasswordSuccess('');
+      }, 1500);
+    } catch (err) {
+      setPasswordError(err.message || 'Failed to update password.');
+    } finally {
+      setIsSubmittingPassword(false);
+    }
+  };
+
+  const activeRentalsCount = rentals.filter(
+    (r) => r.rentalStatus === 'ACTIVE' || r.rentalStatus === 'OVERDUE' || r.rentalStatus === 'PARTIALLY_RETURNED'
+  ).length;
+
+  return (
+    <div className="app-container">
+      {/* ----------------------------------------------------------------------
+          1. Desktop Sidebar (Dark Navy Blue #0f172a)
+          ---------------------------------------------------------------------- */}
+      <aside className="desktop-sidebar">
+        <NavLink to="/goods" className="sidebar-brand d-flex align-items-center gap-2">
+          <div
+            className="p-1 rounded text-white d-flex align-items-center justify-content-center shadow-xs"
+            style={{ backgroundColor: '#0d9488' }}
+          >
+            <HardHat size={22} />
+          </div>
+          <div className="lh-sm">
+            <div className="fw-bold fs-6 text-white text-truncate" style={{ maxWidth: '175px' }}>
+              Gamage Rentals
+            </div>
+            <div className="text-muted" style={{ fontSize: '0.68rem', letterSpacing: '0.02em' }}>
+              Admin Portal • Sri Lanka
+            </div>
+          </div>
+        </NavLink>
+
+        <nav className="sidebar-nav pt-3">
+          <div
+            className="text-uppercase text-secondary fw-bold px-3 py-1 mb-2"
+            style={{ fontSize: '0.68rem', letterSpacing: '0.08em', opacity: 0.8 }}
+          >
+            Admin Menu
+          </div>
+
+          {NAVIGATION_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = location.pathname.startsWith(item.path);
+
+            let badgeText = null;
+            if (item.path === '/goods') badgeText = `${goods.length} Items`;
+            if (item.path === '/rentals' && cart.length > 0) badgeText = `${cart.length} in cart`;
+            if (item.path === '/returns' && activeRentalsCount > 0) badgeText = `${activeRentalsCount} Active`;
+            if (item.path === '/return-history' && (returnLogs || []).length > 0) badgeText = `${returnLogs.length} Records`;
+
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={`sidebar-nav-item d-flex align-items-center justify-content-between py-2 px-3 mb-2 ${
+                  isActive ? 'active' : ''
+                }`}
+                style={{ fontSize: '0.95rem', borderRadius: '10px' }}
+              >
+                <div className="d-flex align-items-center gap-2 text-truncate">
+                  <Icon size={19} />
+                  <span className="text-truncate fw-medium">{item.label}</span>
+                </div>
+                {badgeText && (
+                  <span
+                    className="badge rounded-pill"
+                    style={{
+                      backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.1)',
+                      color: isActive ? '#ffffff' : '#94a3b8',
+                      fontSize: '0.65rem'
+                    }}
+                  >
+                    {badgeText}
+                  </span>
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* ----------------------------------------------------------------------
+          2. Main Content Topbar & Body
+          (On mobile, navigation is streamlined via bottom nav bar; sidebar drawer is omitted)
+          ---------------------------------------------------------------------- */}
+      <div className="main-wrapper">
+        <header className="main-topbar">
+          <div className="d-flex align-items-center gap-2">
+            <div className="d-flex d-lg-none align-items-center gap-2">
+              <div
+                className="p-1 rounded text-white d-flex align-items-center justify-content-center shadow-xs"
+                style={{ backgroundColor: '#0d9488' }}
+              >
+                <HardHat size={20} />
+              </div>
+              <span className="fw-bold text-dark fs-6" style={{ letterSpacing: '-0.02em' }}>
+                Gamage Rentals
+              </span>
+            </div>
+          </div>
+
+          {/* Topbar Settings Dropdown Menu */}
+          <div className="position-relative" ref={settingsMenuRef}>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((prev) => !prev)}
+              className={`btn d-flex align-items-center gap-2 py-1 px-2 px-sm-3 border shadow-xs ${
+                settingsOpen ? 'text-white border-0' : 'btn-light text-dark'
+              }`}
+              style={{
+                borderRadius: '24px',
+                minHeight: '38px',
+                backgroundColor: settingsOpen ? '#0d9488' : undefined,
+                transition: 'all 0.15s ease-in-out'
+              }}
+              aria-expanded={settingsOpen}
+              aria-label="Settings and user menu"
+            >
+              <div
+                className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-xs"
+                style={{
+                  width: '28px',
+                  height: '28px',
+                  backgroundColor: '#0f172a',
+                  fontSize: '0.78rem'
+                }}
+              >
+                <Shield size={14} />
+              </div>
+              <div className="d-none d-sm-block text-start lh-1 me-1">
+                <div className="small fw-bold text-truncate" style={{ maxWidth: '100px' }}>
+                  {currentUser?.username || 'Admin'}
+                </div>
+                <div className={settingsOpen ? 'text-white-50' : 'text-muted'} style={{ fontSize: '0.62rem' }}>
+                  ADMINISTRATOR
+                </div>
+              </div>
+              <Settings size={17} className={settingsOpen ? 'text-white' : 'text-secondary'} />
+            </button>
+
+            {/* Settings Dropdown Card */}
+            {settingsOpen && (
+              <div
+                className="dropdown-menu dropdown-menu-end show shadow-lg p-2"
+                style={{
+                  position: 'absolute',
+                  top: '100%',
+                  right: 0,
+                  marginTop: '8px',
+                  minWidth: '220px',
+                  borderRadius: '12px',
+                  zIndex: 1050,
+                  border: '1px solid rgba(0,0,0,0.1)',
+                  backgroundColor: '#ffffff'
+                }}
+              >
+                {/* User Header */}
+                <div className="p-2 border-bottom mb-2">
+                  <div className="d-flex align-items-center gap-2">
+                    <div
+                      className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
+                      style={{ width: '36px', height: '36px', backgroundColor: '#0f172a' }}
+                    >
+                      <Shield size={18} />
+                    </div>
+                    <div className="lh-sm">
+                      <div className="fw-bold small text-dark">{currentUser?.username || 'Admin'}</div>
+                      <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                        System Administrator
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  className="px-2 py-1 text-uppercase text-muted fw-semibold"
+                  style={{ fontSize: '0.68rem', letterSpacing: '0.05em' }}
+                >
+                  Settings
+                </div>
+
+                {/* Change Password Button */}
+                <button
+                  type="button"
+                  onClick={openPasswordModal}
+                  className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded mb-1 text-dark"
+                  style={{ cursor: 'pointer' }}
+                >
+                  <Key size={16} style={{ color: '#0d9488' }} />
+                  <span className="small fw-medium">Change Password</span>
+                </button>
+
+                <div className="dropdown-divider my-2" />
+
+                {/* Logout Button */}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded text-danger"
+                  style={{ cursor: 'pointer' }}
+                >
+                  <LogOut size={16} />
+                  <span className="small fw-semibold">Log Out</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </header>
+
+        <main className="main-content">
+          <Outlet />
+        </main>
+
+        {/* ----------------------------------------------------------------------
+            4. Mobile Phone Bottom Navigation Bar (Easy One-Thumb Access)
+            ---------------------------------------------------------------------- */}
+        <nav className="mobile-bottom-nav d-lg-none">
+          {NAVIGATION_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = location.pathname.startsWith(item.path);
+
+            let badgeCount = 0;
+            if (item.path === '/rentals' && cart.length > 0) badgeCount = cart.length;
+            if (item.path === '/returns' && activeRentalsCount > 0) badgeCount = activeRentalsCount;
+
+            const mobileLabels = {
+              '/goods': 'Goods',
+              '/customers': 'Clients',
+              '/rentals': 'Borrow',
+              '/returns': 'Returns',
+              '/return-history': 'History'
+            };
+            const label = mobileLabels[item.path] || item.label.replace(/^\d+\.\s*/, '');
+
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={`mobile-bottom-nav-item ${isActive ? 'active' : ''}`}
+              >
+                <div className="position-relative d-inline-flex">
+                  <Icon size={20} />
+                  {badgeCount > 0 && (
+                    <span
+                      className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                      style={{ fontSize: '9px', padding: '2px 4px' }}
+                    >
+                      {badgeCount > 99 ? '99+' : badgeCount}
+                    </span>
+                  )}
+                </div>
+                <span className="mobile-bottom-nav-label">{label}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* ----------------------------------------------------------------------
+          5. Change Password Modal Dialog
+          ---------------------------------------------------------------------- */}
+      {showPasswordModal && (
+        <>
+          <div
+            className="modal-backdrop fade show"
+            style={{ zIndex: 1055, backgroundColor: 'rgba(0,0,0,0.5)' }}
+            onClick={() => !isSubmittingPassword && setShowPasswordModal(false)}
+          />
+          <div
+            className="modal fade show d-block"
+            tabIndex="-1"
+            role="dialog"
+            aria-modal="true"
+            style={{ zIndex: 1060 }}
+          >
+            <div className="modal-dialog modal-dialog-centered">
+              <div className="modal-content border-0 shadow-lg bg-white overflow-hidden" style={{ borderRadius: '16px' }}>
+                <div className="modal-header border-bottom py-3">
+                  <div className="d-flex align-items-center gap-2">
+                    <div
+                      className="p-2 rounded text-white d-flex align-items-center justify-content-center"
+                      style={{ backgroundColor: '#0d9488' }}
+                    >
+                      <Lock size={18} />
+                    </div>
+                    <div>
+                      <h5 className="modal-title fw-bold mb-0 fs-6 text-dark">Change Admin Password</h5>
+                      <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                        Update your administrator login credentials
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    onClick={() => setShowPasswordModal(false)}
+                    disabled={isSubmittingPassword}
+                    aria-label="Close"
+                  />
+                </div>
+
+                <form onSubmit={handlePasswordSubmit}>
+                  <div className="modal-body p-4">
+                    {passwordError && (
+                      <div className="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 mb-3 small rounded-3">
+                        <AlertCircle size={16} className="flex-shrink-0" />
+                        <span>{passwordError}</span>
+                      </div>
+                    )}
+
+                    {passwordSuccess && (
+                      <div className="alert alert-success d-flex align-items-center gap-2 py-2 px-3 mb-3 small rounded-3">
+                        <CheckCircle2 size={16} className="flex-shrink-0" />
+                        <span>{passwordSuccess}</span>
+                      </div>
+                    )}
+
+                    {/* Current Password Field */}
+                    <div className="mb-3">
+                      <label className="form-label small fw-semibold text-secondary">
+                        Current Password <span className="text-danger">*</span>
+                      </label>
+                      <div className="input-group">
+                        <input
+                          type={showCurrent ? 'text' : 'password'}
+                          className="form-control"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="Enter current password"
+                          required
+                          disabled={isSubmittingPassword}
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-outline-secondary"
+                          onClick={() => setShowCurrent((p) => !p)}
+                          tabIndex="-1"
+                        >
+                          {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                      <div className="form-text" style={{ fontSize: '0.72rem' }}>
+                        Default is <code>admin123</code> if never changed.
+                      </div>
+                    </div>
+
+                    {/* New Password Field */}
+                    <div className="mb-3">
+                      <label className="form-label small fw-semibold text-secondary">
+                        New Password <span className="text-danger">*</span>
+                      </label>
+                      <div className="input-group">
+                        <input
+                          type={showNew ? 'text' : 'password'}
+                          className="form-control"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Minimum 6 characters"
+                          required
+                          minLength={6}
+                          disabled={isSubmittingPassword}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-outline-secondary"
+                          onClick={() => setShowNew((p) => !p)}
+                          tabIndex="-1"
+                        >
+                          {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Confirm Password Field */}
+                    <div className="mb-2">
+                      <label className="form-label small fw-semibold text-secondary">
+                        Confirm New Password <span className="text-danger">*</span>
+                      </label>
+                      <div className="input-group">
+                        <input
+                          type={showConfirm ? 'text' : 'password'}
+                          className="form-control"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter new password"
+                          required
+                          disabled={isSubmittingPassword}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-outline-secondary"
+                          onClick={() => setShowConfirm((p) => !p)}
+                          tabIndex="-1"
+                        >
+                          {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="modal-footer border-top py-3">
+                    <button
+                      type="button"
+                      className="btn btn-light border"
+                      onClick={() => setShowPasswordModal(false)}
+                      disabled={isSubmittingPassword}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn text-white fw-medium d-flex align-items-center gap-2"
+                      style={{ backgroundColor: '#0d9488' }}
+                      disabled={isSubmittingPassword}
+                    >
+                      {isSubmittingPassword ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm" role="status" />
+                          <span>Updating...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Key size={16} />
+                          <span>Save Password</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
