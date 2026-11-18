@@ -1,26 +1,24 @@
 package com.goodsrental.service;
 
 import com.goodsrental.dto.DatabaseHealthDto;
-import java.sql.Connection;
-import java.sql.DatabaseMetaData;
+import org.bson.Document;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.stereotype.Service;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.sql.DataSource;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
 
 @Service
 public class DatabaseHealthService {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseHealthService.class);
 
-    private final JdbcTemplate jdbcTemplate;
-    private final DataSource dataSource;
+    private final MongoTemplate mongoTemplate;
 
-    private static final List<String> EXPECTED_TABLES = List.of(
+    private static final List<String> EXPECTED_COLLECTIONS = List.of(
             "users",
             "customers",
             "equipment_categories",
@@ -32,34 +30,33 @@ public class DatabaseHealthService {
             "maintenance_records"
     );
 
-    public DatabaseHealthService(JdbcTemplate jdbcTemplate, DataSource dataSource) {
-        this.jdbcTemplate = jdbcTemplate;
-        this.dataSource = dataSource;
+    public DatabaseHealthService(MongoTemplate mongoTemplate) {
+        this.mongoTemplate = mongoTemplate;
     }
 
     public DatabaseHealthDto checkDatabaseHealth() {
         String dbName = "UNKNOWN";
-        String productName = "MySQL";
+        String productName = "MongoDB Atlas";
         String productVersion = "UNKNOWN";
         boolean connected = false;
-        Map<String, Long> tableRowCounts = new LinkedHashMap<>();
+        Map<String, Long> collectionRowCounts = new LinkedHashMap<>();
 
-        try (Connection connection = dataSource.getConnection()) {
-            connected = !connection.isClosed();
-            DatabaseMetaData metaData = connection.getMetaData();
-            productName = metaData.getDatabaseProductName();
-            productVersion = metaData.getDatabaseProductVersion();
-            dbName = connection.getCatalog();
+        try {
+            dbName = mongoTemplate.getDb().getName();
 
-            // Verify each expected table exists and query its row count using parameterized table lookup
-            for (String table : EXPECTED_TABLES) {
+            // Run buildInfo to check connectivity and retrieve MongoDB version
+            Document buildInfo = mongoTemplate.getDb().runCommand(new Document("buildInfo", 1));
+            connected = true;
+            productVersion = buildInfo.getString("version");
+
+            // Query document counts for standard collections
+            for (String col : EXPECTED_COLLECTIONS) {
                 try {
-                    // Safe execution of row count on verified table name list
-                    Long count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM `" + table + "`", Long.class);
-                    tableRowCounts.put(table, count != null ? count : 0L);
+                    long count = mongoTemplate.getCollection(col).countDocuments();
+                    collectionRowCounts.put(col, count);
                 } catch (Exception ex) {
-                    log.warn("Table '{}' check failed: {}", table, ex.getMessage());
-                    tableRowCounts.put(table, -1L); // -1 indicates table missing or query error
+                    log.warn("Collection '{}' check failed: {}", col, ex.getMessage());
+                    collectionRowCounts.put(col, 0L);
                 }
             }
 
@@ -69,17 +66,17 @@ public class DatabaseHealthService {
                     productVersion,
                     dbName,
                     connected,
-                    tableRowCounts
+                    collectionRowCounts
             );
         } catch (Exception ex) {
-            log.error("Database connection failure during health check: {}", ex.getMessage());
+            log.error("MongoDB Atlas connection failure during health check: {}", ex.getMessage());
             return new DatabaseHealthDto(
                     "DOWN",
                     productName,
                     productVersion,
                     dbName,
                     false,
-                    tableRowCounts
+                    collectionRowCounts
             );
         }
     }

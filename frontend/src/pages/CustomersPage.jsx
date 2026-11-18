@@ -214,7 +214,7 @@ export default function CustomersPage() {
             <thead>
               <tr>
                 <th style={{ width: '130px' }}>Customer ID</th>
-                <th>Client / Business Name</th>
+                <th>Customers</th>
                 <th>Contact Phone</th>
                 <th style={{ width: '150px' }}>Location</th>
                 <th>Bill Number</th>

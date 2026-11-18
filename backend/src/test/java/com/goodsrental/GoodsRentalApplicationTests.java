@@ -6,10 +6,7 @@ import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest
 @TestPropertySource(properties = {
-    "spring.datasource.url=jdbc:mysql://localhost:3306/goods_rental_management?useSSL=false&allowPublicKeyRetrieval=true",
-    "spring.datasource.username=mock_test_user",
-    "spring.datasource.password=mock_test_pass",
-    "spring.datasource.hikari.initialization-fail-timeout=-1"
+    "spring.data.mongodb.uri=mongodb://localhost:27017/test_db"
 })
 class GoodsRentalApplicationTests {
 

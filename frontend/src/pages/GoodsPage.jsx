@@ -397,7 +397,7 @@ export default function GoodsPage() {
         <div className="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center border-bottom">
           <h5 className="mb-0 fw-bold text-dark">Equipment List</h5>
           <span className="badge bg-teal-subtle text-teal border border-teal-subtle px-3 py-2 fw-semibold">
-            {filteredGoods.length} Equipment
+            {filteredGoods.length} Equipments
           </span>
         </div>
 
@@ -577,7 +577,7 @@ export default function GoodsPage() {
                         <div className="d-flex flex-wrap gap-2">
                           {selectedDetailItem.subCategories.map((sub, sIdx) => (
                             <span key={sIdx} className="badge bg-light text-dark border px-2 py-1 fs-6">
-                              {sub.name}: <b>{sub.availableQuantity} in yard</b> ({sub.totalQuantity} total)
+                              {sub.name}: <b>{sub.availableQuantity} available</b> ({sub.totalQuantity} total)
                             </span>
                           ))}
                         </div>
@@ -714,7 +714,7 @@ export default function GoodsPage() {
                               <span className="fw-bold text-dark">{item.itemName}</span>
                             </div>
                             <div className="text-muted small mt-1">
-                              {item.category} • Stock: <strong>{item.availableQuantity} in yard</strong>
+                              {item.category} • Stock: <strong>{item.availableQuantity} avaiable</strong>
                             </div>
                           </div>
                         </div>
@@ -819,7 +819,7 @@ export default function GoodsPage() {
                           </div>
                         </div>
                         <span className="badge bg-dark fs-6 px-3 py-2">
-                          Total in Yard: {(newEquipment.subCategories || []).reduce((sum, s) => sum + (Math.max(0, parseInt(s.quantity) || 0)), 0)} units
+                          Total available: {(newEquipment.subCategories || []).reduce((sum, s) => sum + (Math.max(0, parseInt(s.quantity) || 0)), 0)} units
                         </span>
                       </div>
 
@@ -837,7 +837,7 @@ export default function GoodsPage() {
                               />
                             </div>
                             <div className="col-4 col-sm-3 col-md-3">
-                              <label className="form-label small text-muted mb-1 d-md-none">Qty in Yard</label>
+                              <label className="form-label small text-muted mb-1 d-md-none">Qty available</label>
                               <div className="input-group">
                                 <input
                                   type="number"
@@ -968,7 +968,7 @@ export default function GoodsPage() {
                               />
                             </div>
                             <div className="col-4 col-sm-3 col-md-3">
-                              <label className="form-label small text-muted mb-1 d-md-none">Qty in Yard</label>
+                              <label className="form-label small text-muted mb-1 d-md-none">Qty available</label>
                               <div className="input-group">
                                 <input
                                   type="number"

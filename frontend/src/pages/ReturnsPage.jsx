@@ -394,7 +394,6 @@ export default function ReturnsPage() {
                         <span>Borrowed Tools under Bill #{bill.rentalCode}</span>
                       </div>
                       <div className="small text-muted">
-                        Adjust quantity and click Return to add items back into yard stock.
                       </div>
                     </div>
 
@@ -721,16 +720,15 @@ export default function ReturnsPage() {
 
                 <p className="text-center text-muted mb-0 small">
                   Mark <b>{confirmModalItem.returnQty} unit(s)</b> as returned?
-                  The quantity will be automatically added back to yard stock.
                 </p>
               </div>
 
               <div className="modal-footer bg-light p-3 d-flex flex-column-reverse flex-sm-row gap-2">
                 <button
-                  type="button"
-                  className="btn btn-secondary w-100 w-sm-auto px-4"
-                  onClick={() => setConfirmModalItem(null)}
-                  style={{ minHeight: '42px' }}
+                    type="button"
+                    className="btn btn-secondary w-100 w-sm-auto px-4 d-flex align-items-center justify-content-center text-center"
+                    onClick={() => setConfirmModalItem(null)}
+                    style={{ minHeight: '42px' }}
                 >
                   Cancel
                 </button>

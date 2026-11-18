@@ -1,0 +1,14 @@
+frontend/
+node_modules/
+database/
+certs/
+target/
+backend/target/
+*.log
+backend/*.log
+.env
+backend/.env
+.git
+.gitignore
+.idea/
+*.iml

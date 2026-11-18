@@ -29,19 +29,40 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http)
+            throws Exception {
+
         http
-            .cors(cors -> cors.configurationSource(corsConfig.corsConfigurationSource()))
+            .cors(cors ->
+                cors.configurationSource(
+                    corsConfig.corsConfigurationSource()
+                )
+            )
+
             .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+            .sessionManagement(session ->
+                session.sessionCreationPolicy(
+                    SessionCreationPolicy.STATELESS
+                )
+            )
+
             .authorizeHttpRequests(auth -> auth
-                // Allow database health check and system ping in Phase 1
-                .requestMatchers("/api/health/**", "/error").permitAll()
-                // Future authentication endpoint in Phase 6
+
+                // Public health-check endpoints
+                .requestMatchers(
+                    "/api/health/**",
+                    "/api/test-db",
+                    "/error"
+                ).permitAll()
+
+                // Public authentication endpoints
                 .requestMatchers("/api/auth/**").permitAll()
-                // All other management endpoints require authentication
+
+                // Protect all other endpoints
                 .anyRequest().authenticated()
             )
+
             .httpBasic(Customizer.withDefaults());
 
         return http.build();

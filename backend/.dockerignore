@@ -1,0 +1,8 @@
+target/
+*.log
+.env
+.env.*
+.git
+.gitignore
+.idea/
+*.iml
