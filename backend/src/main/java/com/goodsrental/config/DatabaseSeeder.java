@@ -38,14 +38,20 @@ public class DatabaseSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        try {
-            seedCategories();
-            seedGoods();
-            seedCustomers();
-            log.info("MongoDB Atlas database initialization check completed successfully.");
-        } catch (Exception ex) {
-            log.warn("Database initialization deferred (MongoDB Atlas not yet reachable): {}", ex.getMessage());
-        }
+        Thread seederThread = new Thread(() -> {
+            try {
+                // Wait briefly for application context and web server to bind
+                Thread.sleep(2000);
+                seedCategories();
+                seedGoods();
+                seedCustomers();
+                log.info("MongoDB Atlas database initialization check completed successfully.");
+            } catch (Exception ex) {
+                log.warn("Database initialization deferred (MongoDB Atlas not yet reachable): {}", ex.getMessage());
+            }
+        }, "db-seeder-thread");
+        seederThread.setDaemon(true);
+        seederThread.start();
     }
 
     private void seedCategories() {
