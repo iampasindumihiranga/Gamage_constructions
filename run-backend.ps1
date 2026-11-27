@@ -26,24 +26,23 @@ if (Test-Path $envFile) {
     }
 }
 
-# Locate Maven if not in PATH
-$mvnCmd = "mvn"
-if (-not (Get-Command "mvn" -ErrorAction SilentlyContinue)) {
-    $possiblePaths = @(
-        "C:\Program Files\JetBrains\IntelliJ IDEA 2026.1.2\plugins\maven\lib\maven3\bin\mvn.cmd",
-        "C:\Program Files\Apache NetBeans\java\maven\bin\mvn.cmd"
-    )
-    foreach ($p in $possiblePaths) {
-        if (Test-Path $p) {
-            $mvnCmd = $p
-            break
+$jarFile = "target\goods-rental-management-backend-1.0.0-SNAPSHOT.jar"
+if (Test-Path $jarFile) {
+    Write-Host "Launching Spring Boot application..." -ForegroundColor Green
+    java "-Djdk.tls.client.protocols=TLSv1.2" -jar $jarFile
+} else {
+    $mvnCmd = "mvn"
+    if (-not (Get-Command "mvn" -ErrorAction SilentlyContinue)) {
+        $possiblePaths = @(
+            "C:\Program Files\Apache NetBeans\java\maven\bin\mvn.cmd",
+            "C:\Program Files\JetBrains\IntelliJ IDEA 2026.1.2\plugins\maven\lib\maven3\bin\mvn.cmd"
+        )
+        foreach ($p in $possiblePaths) {
+            if (Test-Path $p) {
+                $mvnCmd = $p
+                break
+            }
         }
     }
-}
-
-if ($mvnCmd -ne "mvn" -or (Get-Command "mvn" -ErrorAction SilentlyContinue)) {
     & $mvnCmd spring-boot:run
-} else {
-    Write-Host "Maven command not found in PATH. Running packaged JAR with Java..." -ForegroundColor Yellow
-    java -jar target\goods-rental-management-backend-1.0.0-SNAPSHOT.jar
 }

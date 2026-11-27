@@ -97,7 +97,7 @@ export default function RentalsPage() {
   };
 
   // Submit and issue rental agreement / bill
-  const handleIssueAgreement = () => {
+  const handleIssueAgreement = async () => {
     if (cart.length === 0) {
       showToast('Please add at least one equipment item to the bill cart.', 'warning');
       return;
@@ -110,7 +110,7 @@ export default function RentalsPage() {
     }
 
     try {
-      const agreement = createRentalAgreement({
+      const agreement = await createRentalAgreement({
         customer: selectedCustomerForRental
       });
 
@@ -301,16 +301,21 @@ export default function RentalsPage() {
                     onChange={(e) => {
                       setSelectedGoodCode(e.target.value);
                     }}
+                    disabled={goods.length === 0}
                   >
-                    {goods.map((item) => (
-                      <option
-                        key={item.itemCode}
-                        value={item.itemCode}
-                        disabled={item.availableQuantity <= 0}
-                      >
-                        {item.itemName}{item.availableQuantity <= 0 ? ' [OUT OF STOCK]' : ''}
-                      </option>
-                    ))}
+                    {goods.length === 0 ? (
+                      <option value="">No equipment in inventory</option>
+                    ) : (
+                      goods.map((item) => (
+                        <option
+                          key={item.itemCode}
+                          value={item.itemCode}
+                          disabled={item.availableQuantity <= 0}
+                        >
+                          {item.itemName}{item.availableQuantity <= 0 ? ' [OUT OF STOCK]' : ''}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
 

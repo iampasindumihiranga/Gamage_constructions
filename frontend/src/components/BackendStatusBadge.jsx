@@ -68,7 +68,7 @@ export default function BackendStatusBadge({ showDetails = false }) {
             </h6>
             <span className="badge bg-success">
               <CheckCircle2 size={12} className="me-1" />
-              MySQL 8 Connected
+              {details.databaseProductName || 'Database'} Connected
             </span>
           </div>
           <div className="small text-muted mb-2">

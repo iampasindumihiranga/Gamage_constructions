@@ -35,7 +35,7 @@ public class DatabaseHealthService {
     }
 
     public DatabaseHealthDto checkDatabaseHealth() {
-        String dbName = "UNKNOWN";
+        String dbName = "goods_rental_db";
         String productName = "MongoDB Atlas";
         String productVersion = "UNKNOWN";
         boolean connected = false;
@@ -49,13 +49,11 @@ public class DatabaseHealthService {
             connected = true;
             productVersion = buildInfo.getString("version");
 
-            // Query document counts for standard collections
             for (String col : EXPECTED_COLLECTIONS) {
                 try {
                     long count = mongoTemplate.getCollection(col).countDocuments();
                     collectionRowCounts.put(col, count);
                 } catch (Exception ex) {
-                    log.warn("Collection '{}' check failed: {}", col, ex.getMessage());
                     collectionRowCounts.put(col, 0L);
                 }
             }
@@ -69,7 +67,7 @@ public class DatabaseHealthService {
                     collectionRowCounts
             );
         } catch (Exception ex) {
-            log.error("MongoDB Atlas connection failure during health check: {}", ex.getMessage());
+            log.warn("MongoDB connection check returned offline: {}", ex.getMessage());
             return new DatabaseHealthDto(
                     "DOWN",
                     productName,

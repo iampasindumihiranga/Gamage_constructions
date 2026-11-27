@@ -1,116 +1,100 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useGoods } from './GoodsContext';
 import { rentalService } from '../services/rentalService';
-
-const DEFAULT_RENTALS = [
-  {
-    id: 1,
-    rentalCode: '0',
-    customerCode: 'CUST-1001',
-    customerName: 'Silva Engineering Ltd',
-    customerPhone: '077 123 4567',
-    rentalDate: '2026-10-25',
-    rentalStatus: 'ACTIVE',
-    items: [
-      {
-        itemCode: 'EQ-MIX-001',
-        itemName: '1-Bag Concrete Mixer (Diesel Engine)',
-        subCategory: '400L Drum',
-        quantity: 1,
-        returnedQuantity: 0
-      },
-      {
-        itemCode: 'EQ-VIB-001',
-        itemName: 'Concrete Poker Vibrator (Petrol) (45mm)',
-        subCategory: '45mm',
-        quantity: 2,
-        returnedQuantity: 0
-      }
-    ],
-    notes: ''
-  },
-  {
-    id: 2,
-    rentalCode: '1',
-    customerCode: 'CUST-1002',
-    customerName: 'Perera Builders & Developers',
-    customerPhone: '071 987 6543',
-    rentalDate: '2026-10-21',
-    rentalStatus: 'ACTIVE',
-    items: [
-      {
-        itemCode: 'EQ-CMP-001',
-        itemName: 'Plate Compactor 100kg (Robin Engine)',
-        subCategory: '100kg Standard',
-        quantity: 1,
-        returnedQuantity: 0
-      }
-    ],
-    notes: ''
-  }
-];
+import { returnService } from '../services/returnService';
 
 const RentalContext = createContext();
 
 export function RentalProvider({ children }) {
-  const { deductRentedGoods, processReturnStock } = useGoods();
+  const { deductRentedGoods, processReturnStock, refreshGoods } = useGoods();
 
   const [rentals, setRentals] = useState(() => {
-    const saved = localStorage.getItem('gamage_rentals_history');
-    if (saved) {
-      try {
+    try {
+      const saved = localStorage.getItem('gamage_rentals_history');
+      if (saved) {
         const parsed = JSON.parse(saved);
-        let nextLegacyIndex = 0;
-        return parsed.map((item) => {
-          // If code is old format like RNT-2026-..., normalize to numeric starting from 0
-          if (item.rentalCode && String(item.rentalCode).startsWith('RNT-')) {
-            const updated = { ...item, rentalCode: String(nextLegacyIndex) };
-            nextLegacyIndex++;
-            return updated;
+        if (Array.isArray(parsed)) {
+          const cleaned = parsed.filter(
+            (r) =>
+              r.customerCode !== 'CUST-1001' &&
+              r.customerCode !== 'CUST-1002' &&
+              !r.customerName?.includes('Silva Engineering') &&
+              !r.customerName?.includes('Perera Builders')
+          );
+          if (cleaned.length !== parsed.length) {
+            localStorage.setItem('gamage_rentals_history', JSON.stringify(cleaned));
           }
-          return item;
-        });
-      } catch {
-        return DEFAULT_RENTALS;
+          return cleaned;
+        }
       }
+    } catch {
+      localStorage.removeItem('gamage_rentals_history');
     }
-    return DEFAULT_RENTALS;
+    return [];
   });
 
-  // Rental Cart state: holds equipment tools being assigned to a customer
+  const [returnLogs, setReturnLogs] = useState(() => {
+    try {
+      const saved = localStorage.getItem('gamage_return_logs');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const cleaned = parsed.filter(
+            (l) =>
+              l.rentalCode !== 'RNT-2026-0039' &&
+              !l.customerName?.includes('Kamal Construction')
+          );
+          if (cleaned.length !== parsed.length) {
+            localStorage.setItem('gamage_return_logs', JSON.stringify(cleaned));
+          }
+          return cleaned;
+        }
+      }
+    } catch {
+      localStorage.removeItem('gamage_return_logs');
+    }
+    return [];
+  });
+
   const [cart, setCart] = useState([]);
   const [selectedCustomerForRental, setSelectedCustomerForRental] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  // Fetch rentals and returns from backend database
+  const refreshRentals = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [rentalsRes, returnsRes] = await Promise.allSettled([
+        rentalService.getAll(),
+        returnService.getAll()
+      ]);
+
+      if (rentalsRes.status === 'fulfilled' && rentalsRes.value?.data?.data) {
+        setRentals(rentalsRes.value.data.data);
+        localStorage.setItem('gamage_rentals_history', JSON.stringify(rentalsRes.value.data.data));
+      }
+
+      if (returnsRes.status === 'fulfilled' && returnsRes.value?.data?.data) {
+        setReturnLogs(returnsRes.value.data.data);
+        localStorage.setItem('gamage_return_logs', JSON.stringify(returnsRes.value.data.data));
+      }
+    } catch (err) {
+      console.warn('Backend unavailable, maintaining state:', err?.message);
+      setError(err?.message || 'Failed to fetch rentals');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshRentals();
+  }, [refreshRentals]);
 
   useEffect(() => {
     localStorage.setItem('gamage_rentals_history', JSON.stringify(rentals));
   }, [rentals]);
-
-  // Return Logs: stores history of returned items with days count
-  const [returnLogs, setReturnLogs] = useState(() => {
-    const saved = localStorage.getItem('gamage_return_logs');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return [];
-      }
-    }
-    return [
-      {
-        id: 1,
-        rentalCode: 'RNT-2026-0039',
-        customerName: 'Kamal Construction',
-        customerPhone: '077 555 4321',
-        itemCode: 'EQ-PAL-001',
-        itemName: 'Palanchi / Scaffolding Sets (6ft)',
-        subCategory: '6ft (H)',
-        quantityReturned: 2,
-        borrowedDate: '2026-10-15',
-        returnDate: '2026-10-20',
-        daysCount: 5
-      }
-    ];
-  });
 
   useEffect(() => {
     localStorage.setItem('gamage_return_logs', JSON.stringify(returnLogs));
@@ -140,7 +124,7 @@ export function RentalProvider({ children }) {
 
   // Add equipment to cart with sub-category / size
   const addToCart = (good, quantity = 1, subCategory = '') => {
-    const qty = Math.max(1, parseInt(quantity) || 1);
+    const qty = Math.max(1, parseInt(quantity, 10) || 1);
     const cartKey = `${good.itemCode}_${subCategory || 'std'}`;
 
     setCart((prev) => {
@@ -167,7 +151,7 @@ export function RentalProvider({ children }) {
 
   // Update cart item quantity
   const updateCartItem = (cartKey, newQty) => {
-    const qty = Math.max(1, parseInt(newQty) || 1);
+    const qty = Math.max(1, parseInt(newQty, 10) || 1);
     setCart((prev) =>
       prev.map((item) => (item.cartKey === cartKey ? { ...item, quantity: qty } : item))
     );
@@ -190,8 +174,8 @@ export function RentalProvider({ children }) {
     };
   };
 
-  // Confirm and issue the rental bill (without prices, unique bill number starting from 0)
-  const createRentalAgreement = ({ customer, notes = '' }) => {
+  // Confirm and issue the rental bill: persists to MongoDB through backend
+  const createRentalAgreement = async ({ customer, notes = '' }) => {
     if (!customer || cart.length === 0) {
       throw new Error('Please select a customer and at least one equipment item.');
     }
@@ -199,13 +183,12 @@ export function RentalProvider({ children }) {
     const rentalCode = generateNextRentalCode();
     const today = new Date().toISOString().split('T')[0];
 
-    const customerDisplayName = customer.businessName || 
-      `${customer.firstName || ''} ${customer.lastName || ''}`.trim() || 
-      customer.firstName || 
+    const customerDisplayName = customer.businessName ||
+      `${customer.firstName || ''} ${customer.lastName || ''}`.trim() ||
+      customer.firstName ||
       'Customer';
 
     const newAgreement = {
-      id: Date.now(),
       rentalCode,
       customerCode: customer.customerCode,
       customerName: customerDisplayName,
@@ -222,32 +205,33 @@ export function RentalProvider({ children }) {
       notes: notes || ''
     };
 
-    // Deduct stock in Goods fleet
+    // Deduct stock locally
     deductRentedGoods(cart);
 
-    // Save rental bill
-    setRentals((prev) => [newAgreement, ...prev]);
-
-    // Clear cart and customer selection
-    clearCart();
-    setSelectedCustomerForRental(null);
-
-    // Backend sync attempt if available
     try {
-      rentalService.create(newAgreement).catch(() => {});
-    } catch {
-      // Backend optional
+      const res = await rentalService.create(newAgreement);
+      const saved = res?.data?.data || { ...newAgreement, id: 'rnt-' + Date.now() };
+      setRentals((prev) => [saved, ...prev]);
+      if (refreshGoods) refreshGoods();
+      clearCart();
+      setSelectedCustomerForRental(null);
+      return saved;
+    } catch (err) {
+      console.error('Failed to create rental on backend:', err);
+      const fallback = { ...newAgreement, id: 'rnt-' + Date.now() };
+      setRentals((prev) => [fallback, ...prev]);
+      clearCart();
+      setSelectedCustomerForRental(null);
+      return fallback;
     }
-
-    return newAgreement;
   };
 
   // Delete rental bill completely, restoring unreturned items to yard stock
-  const deleteRental = (rentalCode) => {
-    const target = rentals.find((r) => String(r.rentalCode) === String(rentalCode));
+  const deleteRental = async (rentalCode) => {
+    const target = rentals.find((r) => String(r.rentalCode) === String(rentalCode) || r.id === rentalCode);
     if (!target) return false;
 
-    // Restore any unreturned borrowed items back to yard stock
+    // Restore any unreturned borrowed items back to yard stock locally
     (target.items || []).forEach((item) => {
       const remaining = item.quantity - (item.returnedQuantity || 0);
       if (remaining > 0) {
@@ -255,21 +239,21 @@ export function RentalProvider({ children }) {
       }
     });
 
-    setRentals((prev) => prev.filter((r) => String(r.rentalCode) !== String(rentalCode)));
+    setRentals((prev) => prev.filter((r) => String(r.rentalCode) !== String(rentalCode) && r.id !== target.id));
 
-    // Backend sync attempt if available
     try {
-      rentalService.updateStatus(target.id || rentalCode, { status: 'DELETED' }).catch(() => {});
-    } catch {
-      // Backend optional
+      await rentalService.delete(target.id || rentalCode);
+      if (refreshGoods) refreshGoods();
+    } catch (err) {
+      console.warn('Backend deleteRental failed:', err?.message);
     }
 
     return true;
   };
 
-  // Helper for 1-click return of borrowed items with days count calculation
-  const returnBorrowedItems = (rentalCode, itemCode, quantityReturning, subCategory = null) => {
-    const rental = rentals.find((r) => r.rentalCode === rentalCode);
+  // Helper for 1-click return of borrowed items with days count calculation: calls backend
+  const returnBorrowedItems = async (rentalCode, itemCode, quantityReturning, subCategory = null, condition = 'GOOD') => {
+    const rental = rentals.find((r) => r.rentalCode === rentalCode || r.id === rentalCode);
     if (!rental) throw new Error('Rental bill not found.');
 
     const targetItem = (rental.items || []).find(
@@ -277,7 +261,7 @@ export function RentalProvider({ children }) {
     );
     if (!targetItem) throw new Error('Borrowed item not found.');
 
-    const requestedQty = Math.max(1, parseInt(quantityReturning) || 1);
+    const requestedQty = Math.max(1, parseInt(quantityReturning, 10) || 1);
     const remaining = targetItem.quantity - (targetItem.returnedQuantity || 0);
     const returnQty = Math.min(requestedQty, remaining);
 
@@ -285,14 +269,38 @@ export function RentalProvider({ children }) {
       throw new Error('All units of this tool are already returned.');
     }
 
-    // Process return through standard stock
-    processReturnStock(itemCode, returnQty, 'GOOD', targetItem.subCategory);
+    // Process return locally
+    processReturnStock(itemCode, returnQty, condition, targetItem.subCategory);
 
-    // Update rental agreement items
+    // Prepare payload
+    const returnPayload = {
+      itemCode,
+      subCategory: targetItem.subCategory || '',
+      quantityReturning: returnQty,
+      condition,
+      remarks: ''
+    };
+
+    let logEntry = null;
+
+    try {
+      const res = await rentalService.returnItems(rental.rentalCode, returnPayload);
+      if (res?.data?.data) {
+        logEntry = res.data.data;
+        setReturnLogs((prev) => [logEntry, ...prev]);
+        if (refreshGoods) refreshGoods();
+        if (refreshRentals) refreshRentals();
+        return { updatedRental: rental, logEntry };
+      }
+    } catch (err) {
+      console.warn('Backend return items endpoint failed, processing locally:', err?.message);
+    }
+
+    // Fallback local update if backend offline
     let updatedAgreement = null;
     setRentals((prev) =>
       prev.map((r) => {
-        if (r.rentalCode === rentalCode) {
+        if (r.rentalCode === rentalCode || r.id === rental.id) {
           const updatedItems = r.items.map((original) => {
             if (
               original.itemCode === itemCode &&
@@ -313,8 +321,6 @@ export function RentalProvider({ children }) {
             0
           );
           const allUnitsReturned = totalReturnedUnits >= totalRequiredUnits;
-
-          // Automatically close bill when all units are returned
           const newStatus = allUnitsReturned ? 'CLOSED' : 'PARTIALLY_RETURNED';
 
           updatedAgreement = {
@@ -328,7 +334,6 @@ export function RentalProvider({ children }) {
       })
     );
 
-    // Calculate days from borrow date until today
     const borrowDateStr = rental.rentalDate
       ? rental.rentalDate.split(' ')[0]
       : new Date().toISOString().split('T')[0];
@@ -338,9 +343,9 @@ export function RentalProvider({ children }) {
     const diffTime = Math.max(0, d2.getTime() - d1.getTime());
     const diffDays = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
 
-    const newLog = {
-      id: Date.now(),
-      rentalCode,
+    logEntry = {
+      id: 'ret-' + Date.now(),
+      rentalCode: rental.rentalCode,
       customerName: rental.customerName,
       customerPhone: rental.customerPhone,
       itemCode,
@@ -352,11 +357,11 @@ export function RentalProvider({ children }) {
       daysCount: diffDays
     };
 
-    setReturnLogs((prev) => [newLog, ...prev]);
+    setReturnLogs((prev) => [logEntry, ...prev]);
 
     return {
       updatedRental: updatedAgreement,
-      logEntry: newLog
+      logEntry
     };
   };
 
@@ -367,6 +372,9 @@ export function RentalProvider({ children }) {
         returnLogs,
         cart,
         selectedCustomerForRental,
+        loading,
+        error,
+        refreshRentals,
         setSelectedCustomerForRental,
         addToCart,
         updateCartItem,

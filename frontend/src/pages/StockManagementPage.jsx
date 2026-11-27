@@ -92,7 +92,7 @@ export default function StockManagementPage() {
   });
 
   // Handle Restock Submit
-  const handleRestockSubmit = (e) => {
+  const handleRestockSubmit = async (e) => {
     e.preventDefault();
     if (!restockModalItem) return;
     const qty = parseInt(restockQuantity) || 0;
@@ -101,10 +101,14 @@ export default function StockManagementPage() {
       return;
     }
 
-    addStock(restockModalItem.itemCode, qty);
-    showToast(`Successfully added ${qty} unit(s) to ${restockModalItem.itemName}!`, 'success');
-    setRestockModalItem(null);
-    setRestockQuantity(1);
+    try {
+      await addStock(restockModalItem.itemCode, qty);
+      showToast(`Successfully added ${qty} unit(s) to ${restockModalItem.itemName}!`, 'success');
+      setRestockModalItem(null);
+      setRestockQuantity(1);
+    } catch (err) {
+      showToast(err.message || 'Failed to add stock', 'danger');
+    }
   };
 
   // Handle Send To Maintenance Submit

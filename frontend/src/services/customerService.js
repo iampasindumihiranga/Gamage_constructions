@@ -1,9 +1,5 @@
 import api from './api';
 
-/**
- * Customer Service - Individual contractors and corporate clients.
- * Backend implementation scheduled for Phase 2.
- */
 export const customerService = {
   getAll: async (params) => {
     return api.get('/customers', { params });
@@ -23,6 +19,10 @@ export const customerService = {
 
   deactivate: async (id) => {
     return api.patch(`/customers/${id}/deactivate`);
+  },
+
+  delete: async (id) => {
+    return api.delete(`/customers/${id}`);
   }
 };
 

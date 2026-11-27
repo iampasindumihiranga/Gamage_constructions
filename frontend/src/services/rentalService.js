@@ -1,9 +1,5 @@
 import api from './api';
 
-/**
- * Rentals Service - Rental contracts & line items preserving agreed rates.
- * Backend implementation scheduled for Phase 4.
- */
 export const rentalService = {
   getAll: async (params) => {
     return api.get('/rentals', { params });
@@ -19,6 +15,14 @@ export const rentalService = {
 
   updateStatus: async (id, statusData) => {
     return api.patch(`/rentals/${id}/status`, statusData);
+  },
+
+  delete: async (id) => {
+    return api.delete(`/rentals/${id}`);
+  },
+
+  returnItems: async (rentalCode, returnData) => {
+    return api.post(`/rentals/${rentalCode}/return`, returnData);
   }
 };
 

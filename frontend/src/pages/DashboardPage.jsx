@@ -46,7 +46,7 @@ export default function DashboardPage() {
               {totalEquipment}
             </div>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              Illustrative value
+              In fleet inventory
             </div>
           </div>
         </div>
@@ -74,7 +74,7 @@ export default function DashboardPage() {
               {availableUnits}
             </div>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              Illustrative value
+              In fleet inventory
             </div>
           </div>
         </div>

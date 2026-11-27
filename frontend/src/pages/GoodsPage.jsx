@@ -141,7 +141,7 @@ export default function GoodsPage() {
   });
 
   // Create Equipment Submit
-  const handleCreateSubmit = (e) => {
+  const handleCreateSubmit = async (e) => {
     e.preventDefault();
     if (!newEquipment.itemName.trim()) {
       showToast('Please enter the equipment name.', 'danger');
@@ -168,25 +168,29 @@ export default function GoodsPage() {
     const totalAvail = finalSubs.reduce((sum, s) => sum + s.availableQuantity, 0);
     const code = newEquipment.itemCode || (generateNextItemCode ? generateNextItemCode() : `EQ-${Date.now()}`);
 
-    const created = addEquipment({
-      itemName: newEquipment.itemName.trim(),
-      itemCode: code,
-      availableQuantity: totalAvail,
-      totalQuantity: totalAvail,
-      subCategories: finalSubs,
-      category: 'General Equipment',
-      description: '',
-      imageUrl: '',
-      status: totalAvail > 0 ? 'AVAILABLE' : 'OUT_OF_STOCK'
-    });
-    setShowAddModal(false);
-    showToast(`Added "${created.itemName}" (${created.itemCode}) with ${finalSubs.length} size variant(s)!`);
+    try {
+      const created = await addEquipment({
+        itemName: newEquipment.itemName.trim(),
+        itemCode: code,
+        availableQuantity: totalAvail,
+        totalQuantity: totalAvail,
+        subCategories: finalSubs,
+        category: 'General Equipment',
+        description: '',
+        imageUrl: '',
+        status: totalAvail > 0 ? 'AVAILABLE' : 'OUT_OF_STOCK'
+      });
+      setShowAddModal(false);
+      showToast(`Added "${created.itemName}" (${created.itemCode}) with ${finalSubs.length} size variant(s)!`);
 
-    setNewEquipment({
-      itemCode: '',
-      itemName: '',
-      subCategories: [{ name: '', quantity: 1 }]
-    });
+      setNewEquipment({
+        itemCode: '',
+        itemName: '',
+        subCategories: [{ name: '', quantity: 1 }]
+      });
+    } catch (err) {
+      showToast(err.message || 'Failed to save equipment', 'danger');
+    }
   };
 
   // Open Edit Modal
@@ -207,7 +211,7 @@ export default function GoodsPage() {
   };
 
   // Submit Edit
-  const handleEditSubmit = (e) => {
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!editItem || !editForm) return;
 
@@ -242,23 +246,27 @@ export default function GoodsPage() {
       status: totalAvail > 0 ? 'AVAILABLE' : 'OUT_OF_STOCK'
     };
 
-    editEquipment(editItem.itemCode, updated);
+    try {
+      await editEquipment(editItem.itemCode, updated);
 
-    // If detail modal is open for this item, update it
-    if (selectedDetailItem?.itemCode === editItem.itemCode) {
-      setSelectedDetailItem((prev) => ({ ...prev, ...updated }));
+      // If detail modal is open for this item, update it
+      if (selectedDetailItem?.itemCode === editItem.itemCode) {
+        setSelectedDetailItem((prev) => ({ ...prev, ...updated }));
+      }
+
+      setEditItem(null);
+      setEditForm(null);
+      showToast(`Updated details for "${editForm.itemName}"!`);
+    } catch (err) {
+      showToast(err.message || 'Failed to update equipment', 'danger');
     }
-
-    setEditItem(null);
-    setEditForm(null);
-    showToast(`Updated details for "${editForm.itemName}"!`);
   };
 
   // Deactivate
-  const handleDeactivate = (item) => {
+  const handleDeactivate = async (item) => {
     if (window.confirm(`Are you sure you want to deactivate ${item.itemName}? It will no longer be available for new rentals.`)) {
       try {
-        deactivateEquipment(item.itemCode, rentals);
+        await deactivateEquipment(item.itemCode);
         showToast(`Deactivated ${item.itemName}.`, 'warning');
         if (selectedDetailItem?.itemCode === item.itemCode) {
           setSelectedDetailItem((prev) => ({ ...prev, status: 'INACTIVE' }));
@@ -270,7 +278,7 @@ export default function GoodsPage() {
   };
 
   // Add Stock Submit
-  const handleStockSubmit = (e) => {
+  const handleStockSubmit = async (e) => {
     e.preventDefault();
     if (!stockItem) return;
 
@@ -280,19 +288,23 @@ export default function GoodsPage() {
       return;
     }
 
-    addStock(stockItem.itemCode, qty);
+    try {
+      await addStock(stockItem.itemCode, qty);
 
-    if (selectedDetailItem?.itemCode === stockItem.itemCode) {
-      setSelectedDetailItem((prev) => ({
-        ...prev,
-        totalQuantity: prev.totalQuantity + qty,
-        availableQuantity: prev.availableQuantity + qty
-      }));
+      if (selectedDetailItem?.itemCode === stockItem.itemCode) {
+        setSelectedDetailItem((prev) => ({
+          ...prev,
+          totalQuantity: prev.totalQuantity + qty,
+          availableQuantity: prev.availableQuantity + qty
+        }));
+      }
+
+      showToast(`Added ${qty} unit(s) to ${stockItem.itemName}! Total stock is now ${stockItem.totalQuantity + qty}.`);
+      setStockItem(null);
+      setStockToAdd(1);
+    } catch (err) {
+      showToast(err.message || 'Failed to add stock', 'danger');
     }
-
-    showToast(`Added ${qty} unit(s) to ${stockItem.itemName}! Total stock is now ${stockItem.totalQuantity + qty}.`);
-    setStockItem(null);
-    setStockToAdd(1);
   };
 
   // Direct Rent / Assign Item
@@ -417,7 +429,11 @@ export default function GoodsPage() {
                 <tr>
                   <td colSpan="5" className="text-center py-5 text-muted">
                     <Wrench size={36} className="opacity-40 mb-2" />
-                    <div className="fw-semibold">No equipment found matching "{searchTerm}"</div>
+                    <div className="fw-semibold">
+                      {searchTerm
+                        ? `No equipment found matching "${searchTerm}"`
+                        : 'No equipment in inventory. Click "+ Add Equipment" to register your first machinery.'}
+                    </div>
                   </td>
                 </tr>
               ) : (

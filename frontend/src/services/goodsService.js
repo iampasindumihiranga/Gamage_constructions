@@ -1,9 +1,5 @@
 import api from './api';
 
-/**
- * Goods & Equipment Service - Inventory fleet & categories.
- * Backend implementation scheduled for Phase 3 (goods) & Phase 2 (categories).
- */
 export const goodsService = {
   // Equipment Categories
   getCategories: async () => {
@@ -12,10 +8,6 @@ export const goodsService = {
 
   createCategory: async (categoryData) => {
     return api.post('/categories', categoryData);
-  },
-
-  updateCategory: async (id, categoryData) => {
-    return api.put(`/categories/${id}`, categoryData);
   },
 
   // Goods Inventory
@@ -35,8 +27,16 @@ export const goodsService = {
     return api.put(`/goods/${id}`, goodsData);
   },
 
+  addStock: async (id, quantity) => {
+    return api.post(`/goods/${id}/stock`, { quantity });
+  },
+
   deactivate: async (id) => {
     return api.patch(`/goods/${id}/deactivate`);
+  },
+
+  delete: async (id) => {
+    return api.delete(`/goods/${id}`);
   }
 };
 

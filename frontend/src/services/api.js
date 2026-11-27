@@ -74,11 +74,11 @@ api.interceptors.response.use(
       errorMessage = 'Unable to reach backend server at ' + API_BASE_URL + '. Check if Spring Boot is running on port 8080.';
     }
 
-    return Promise.reject({
-      status: error.response?.status,
-      message: errorMessage,
-      raw: error
-    });
+    const err = new Error(errorMessage);
+    err.status = error.response?.status;
+    err.data = error.response?.data;
+    err.raw = error;
+    return Promise.reject(err);
   }
 );
 

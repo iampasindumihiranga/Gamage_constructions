@@ -161,17 +161,17 @@ export default function ReturnsPage() {
   };
 
   // Confirm return action
-  const handleConfirmReturn = () => {
+  const handleConfirmReturn = async () => {
     if (!confirmModalItem) return;
     try {
-      const res = returnBorrowedItems(
+      const res = await returnBorrowedItems(
         confirmModalItem.rentalCode,
         confirmModalItem.itemCode,
         confirmModalItem.returnQty,
         confirmModalItem.subCategory
       );
 
-      const isBillClosed = res.updatedRental?.rentalStatus === 'CLOSED';
+      const isBillClosed = res?.updatedRental?.rentalStatus === 'CLOSED';
 
       if (isBillClosed) {
         showNotification(
