@@ -29,7 +29,7 @@ if (Test-Path $envFile) {
 $jarFile = "target\goods-rental-management-backend-1.0.0-SNAPSHOT.jar"
 if (Test-Path $jarFile) {
     Write-Host "Launching Spring Boot application..." -ForegroundColor Green
-    java "-Djdk.tls.client.protocols=TLSv1.2" -jar $jarFile
+    java "-Djdk.tls.client.protocols=TLSv1.2,TLSv1.3" -jar $jarFile
 } else {
     $mvnCmd = "mvn"
     if (-not (Get-Command "mvn" -ErrorAction SilentlyContinue)) {
