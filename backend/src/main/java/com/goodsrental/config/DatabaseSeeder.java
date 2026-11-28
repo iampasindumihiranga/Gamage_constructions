@@ -4,19 +4,23 @@ import com.goodsrental.model.Category;
 import com.goodsrental.model.Customer;
 import com.goodsrental.model.Goods;
 import com.goodsrental.model.SubCategory;
+import com.goodsrental.model.User;
 import com.goodsrental.repository.CategoryRepository;
 import com.goodsrental.repository.CustomerRepository;
 import com.goodsrental.repository.GoodsRepository;
+import com.goodsrental.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Automatically seeds initial categories, equipment inventory, and customers
+ * Automatically seeds initial admin user, categories, equipment inventory, and customers
  * into MongoDB Atlas upon startup if collections are empty.
  */
 @Component
@@ -24,16 +28,28 @@ public class DatabaseSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseSeeder.class);
 
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
     private final CategoryRepository categoryRepository;
     private final GoodsRepository goodsRepository;
     private final CustomerRepository customerRepository;
+    private final String defaultAdminUsername;
+    private final String defaultAdminPassword;
 
-    public DatabaseSeeder(CategoryRepository categoryRepository,
+    public DatabaseSeeder(UserRepository userRepository,
+                          PasswordEncoder passwordEncoder,
+                          CategoryRepository categoryRepository,
                           GoodsRepository goodsRepository,
-                          CustomerRepository customerRepository) {
+                          CustomerRepository customerRepository,
+                          @Value("${app.admin.username:}") String defaultAdminUsername,
+                          @Value("${app.admin.password:}") String defaultAdminPassword) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
         this.categoryRepository = categoryRepository;
         this.goodsRepository = goodsRepository;
         this.customerRepository = customerRepository;
+        this.defaultAdminUsername = defaultAdminUsername;
+        this.defaultAdminPassword = defaultAdminPassword;
     }
 
     @Override
@@ -42,6 +58,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             try {
                 // Wait briefly for application context and web server to bind
                 Thread.sleep(2000);
+                seedAdminUser();
                 seedCategories();
                 seedGoods();
                 seedCustomers();
@@ -52,6 +69,20 @@ public class DatabaseSeeder implements CommandLineRunner {
         }, "db-seeder-thread");
         seederThread.setDaemon(true);
         seederThread.start();
+    }
+
+    private void seedAdminUser() {
+        if (userRepository.count() > 0) {
+            return;
+        }
+        String username = defaultAdminUsername != null ? defaultAdminUsername.trim() : "";
+        String password = defaultAdminPassword != null ? defaultAdminPassword.trim() : "";
+        if (username.isEmpty() || password.isEmpty()) {
+            log.info("Skipping initial admin user seed: ADMIN_USERNAME / ADMIN_PASSWORD not configured.");
+            return;
+        }
+        userRepository.save(new User(username, passwordEncoder.encode(password), "ADMIN"));
+        log.info("Seeded default admin user '{}' into MongoDB Atlas.", username);
     }
 
     private void seedCategories() {

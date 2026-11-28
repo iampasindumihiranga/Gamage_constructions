@@ -2,25 +2,15 @@ import api from './api';
 
 /**
  * Authentication Service (Admin only).
- * Authenticates against Spring Boot backend with localStorage persistence for credentials.
+ * Authenticates and persists password changes against the Spring Boot backend / MongoDB.
  */
 export const authService = {
   login: async (credentials) => {
     const inputUser = credentials.username ? credentials.username.trim() : '';
     const inputPass = credentials.password ? credentials.password.trim() : '';
-    const savedPassword = localStorage.getItem('gamage_admin_password') || 'admin123';
 
-    // Check custom password if updated locally
-    if (inputUser.toLowerCase() === 'admin' && inputPass === savedPassword) {
-      const authData = {
-        token: 'admin-token-' + Date.now(),
-        username: 'admin',
-        role: 'ADMIN'
-      };
-      sessionStorage.setItem('goods_rental_token', authData.token);
-      sessionStorage.setItem('goods_rental_user', JSON.stringify(authData));
-      return authData;
-    }
+    // Clear any legacy localStorage password from older builds
+    localStorage.removeItem('gamage_admin_password');
 
     try {
       const response = await api.post('/auth/login', {
@@ -43,38 +33,40 @@ export const authService = {
       throw new Error(response.data?.message || 'Invalid admin credentials.');
     } catch (error) {
       if (error.status === 401 || error.response?.status === 401) {
-        throw new Error('Invalid admin username or password.');
-      }
-
-      if (inputUser.toLowerCase() === 'admin' && inputPass === 'admin123') {
-        const fallbackData = {
-          token: 'admin-token-' + Date.now(),
-          username: 'admin',
-          role: 'ADMIN'
-        };
-        sessionStorage.setItem('goods_rental_token', fallbackData.token);
-        sessionStorage.setItem('goods_rental_user', JSON.stringify(fallbackData));
-        return fallbackData;
+        throw new Error(error.message || 'Invalid admin username or password.');
       }
 
       const errorMessage =
         error.message ||
         error.response?.data?.message ||
-        'Authentication failed. Please verify admin credentials.';
+        'Authentication failed. Please verify backend connectivity and credentials.';
       throw new Error(errorMessage);
     }
   },
 
   changePassword: async (currentPassword, newPassword) => {
-    const activePassword = localStorage.getItem('gamage_admin_password') || 'admin123';
-    if (currentPassword !== activePassword) {
-      throw new Error('Current password is incorrect.');
+    if (!currentPassword || !currentPassword.trim()) {
+      throw new Error('Current password is required.');
     }
-    if (!newPassword || newPassword.length < 6) {
+    if (!newPassword || newPassword.trim().length < 6) {
       throw new Error('New password must be at least 6 characters long.');
     }
-    localStorage.setItem('gamage_admin_password', newPassword);
-    return true;
+
+    const currentUser = authService.getCurrentUser();
+    if (!currentUser?.username) {
+      throw new Error('User session not found. Please log in again.');
+    }
+    const response = await api.post('/auth/change-password', {
+      username: currentUser.username,
+      currentPassword: currentPassword.trim(),
+      newPassword: newPassword.trim()
+    });
+
+    if (response && response.data && response.data.success) {
+      localStorage.removeItem('gamage_admin_password');
+      return true;
+    }
+    throw new Error(response.data?.message || 'Failed to update password.');
   },
 
   logout: () => {

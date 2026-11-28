@@ -2,7 +2,15 @@
 
 # Backend Build & IDE Artifacts
 backend/target/
+# Environment files
+.env
+.env.*
+*.env
+.env.example
 backend/.env
+backend/.env.example
+frontend/.env.local
+frontend/.env.example
 backend/*.log
 
 # Frontend Build & Dependencies

@@ -466,9 +466,6 @@ export default function MainLayout() {
                           {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
                       </div>
-                      <div className="form-text" style={{ fontSize: '0.72rem' }}>
-                        Default is <code>admin123</code> if never changed.
-                      </div>
                     </div>
 
                     {/* New Password Field */}
