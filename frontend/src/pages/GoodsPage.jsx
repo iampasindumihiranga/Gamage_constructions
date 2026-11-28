@@ -198,10 +198,10 @@ export default function GoodsPage() {
     setEditItem(item);
     const existingSubs = (item.subCategories && item.subCategories.length > 0)
       ? item.subCategories.map((s) => ({
-          id: s.id,
-          name: s.name,
-          quantity: s.availableQuantity !== undefined ? s.availableQuantity : (s.totalQuantity || 1)
-        }))
+        id: s.id,
+        name: s.name,
+        quantity: s.availableQuantity !== undefined ? s.availableQuantity : (s.totalQuantity || 1)
+      }))
       : [{ name: 'Standard', quantity: item.availableQuantity || 1 }];
 
     setEditForm({
@@ -376,7 +376,7 @@ export default function GoodsPage() {
             style={{ borderRadius: '10px' }}
           >
             <PlusCircle size={18} />
-            <span>+ Add New Tool / Equipment</span>
+            <span>Add New Tool / Equipment</span>
           </button>
         </div>
       </div>
