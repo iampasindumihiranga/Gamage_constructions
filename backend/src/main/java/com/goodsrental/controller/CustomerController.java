@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/customers")
+@RequestMapping({"/api/customers", "/customers"})
 public class CustomerController {
 
     private final CustomerService customerService;

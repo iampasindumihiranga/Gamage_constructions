@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/returns")
+@RequestMapping({"/api/returns", "/returns"})
 public class ReturnController {
 
     private final ReturnRecordService returnRecordService;

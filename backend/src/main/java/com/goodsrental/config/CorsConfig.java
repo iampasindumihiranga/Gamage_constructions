@@ -23,7 +23,7 @@ public class CorsConfig implements WebMvcConfigurer {
                 .map(String::trim)
                 .toArray(String[]::new);
 
-        registry.addMapping("/api/**")
+        registry.addMapping("/**")
                 .allowedOriginPatterns("*")
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")

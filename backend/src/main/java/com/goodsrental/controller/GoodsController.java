@@ -24,57 +24,57 @@ public class GoodsController {
     }
 
     // Goods / Equipment
-    @GetMapping("/api/goods")
+    @GetMapping({"/api/goods", "/goods"})
     public ResponseEntity<ApiResponse<List<Goods>>> getAllGoods() {
         List<Goods> goodsList = goodsService.getAllGoods();
         return ResponseEntity.ok(ApiResponse.success("Goods inventory retrieved successfully", goodsList));
     }
 
-    @GetMapping("/api/goods/{id}")
+    @GetMapping({"/api/goods/{id}", "/goods/{id}"})
     public ResponseEntity<ApiResponse<Goods>> getGoodsById(@PathVariable String id) {
         Goods goods = goodsService.getGoodsByIdOrCode(id);
         return ResponseEntity.ok(ApiResponse.success("Equipment retrieved successfully", goods));
     }
 
-    @PostMapping("/api/goods")
+    @PostMapping({"/api/goods", "/goods"})
     public ResponseEntity<ApiResponse<Goods>> createGoods(@RequestBody Goods goods) {
         Goods created = goodsService.createGoods(goods);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Equipment added successfully", created));
     }
 
-    @PutMapping("/api/goods/{id}")
+    @PutMapping({"/api/goods/{id}", "/goods/{id}"})
     public ResponseEntity<ApiResponse<Goods>> updateGoods(@PathVariable String id, @RequestBody Goods goods) {
         Goods updated = goodsService.updateGoods(id, goods);
         return ResponseEntity.ok(ApiResponse.success("Equipment updated successfully", updated));
     }
 
-    @PostMapping("/api/goods/{id}/stock")
+    @PostMapping({"/api/goods/{id}/stock", "/goods/{id}/stock"})
     public ResponseEntity<ApiResponse<Goods>> addStock(@PathVariable String id, @RequestBody StockUpdateRequest request) {
         Goods updated = goodsService.addStock(id, request.getQuantity());
         return ResponseEntity.ok(ApiResponse.success("Stock updated successfully", updated));
     }
 
-    @DeleteMapping("/api/goods/{id}")
+    @DeleteMapping({"/api/goods/{id}", "/goods/{id}"})
     public ResponseEntity<ApiResponse<Void>> deleteGoods(@PathVariable String id) {
         goodsService.deleteGoods(id);
         return ResponseEntity.ok(ApiResponse.success("Equipment removed successfully", null));
     }
 
-    @PatchMapping("/api/goods/{id}/deactivate")
+    @PatchMapping({"/api/goods/{id}/deactivate", "/goods/{id}/deactivate"})
     public ResponseEntity<ApiResponse<Void>> deactivateGoods(@PathVariable String id) {
         goodsService.deleteGoods(id);
         return ResponseEntity.ok(ApiResponse.success("Equipment removed successfully", null));
     }
 
     // Equipment Categories
-    @GetMapping("/api/categories")
+    @GetMapping({"/api/categories", "/categories"})
     public ResponseEntity<ApiResponse<List<Category>>> getAllCategories() {
         List<Category> categories = categoryService.getAllCategories();
         return ResponseEntity.ok(ApiResponse.success("Categories retrieved successfully", categories));
     }
 
-    @PostMapping("/api/categories")
+    @PostMapping({"/api/categories", "/categories"})
     public ResponseEntity<ApiResponse<Category>> createCategory(@RequestBody Category category) {
         Category created = categoryService.createCategory(category);
         return ResponseEntity.status(HttpStatus.CREATED)

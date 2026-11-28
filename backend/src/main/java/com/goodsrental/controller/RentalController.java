@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/rentals")
+@RequestMapping({"/api/rentals", "/rentals"})
 public class RentalController {
 
     private final RentalService rentalService;
