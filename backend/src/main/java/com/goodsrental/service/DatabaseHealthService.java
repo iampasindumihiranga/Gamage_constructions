@@ -67,7 +67,7 @@ public class DatabaseHealthService {
                     collectionRowCounts
             );
         } catch (Exception ex) {
-            log.warn("MongoDB connection check returned offline: {}", ex.getMessage());
+            log.error("MongoDB connection check returned offline: {}", ex.getMessage(), ex);
             return new DatabaseHealthDto(
                     "DOWN",
                     productName,
