@@ -15,7 +15,8 @@ import {
   EyeOff,
   CheckCircle2,
   AlertCircle,
-  Lock
+  Lock,
+  Download
 } from 'lucide-react';
 import { useGoods } from '../context/GoodsContext';
 import { useRentals } from '../context/RentalContext';
@@ -33,6 +34,9 @@ const NAVIGATION_ITEMS = [
 export default function MainLayout() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [isAppInstalled, setIsAppInstalled] = useState(false);
+  const [showInstallHelpModal, setShowInstallHelpModal] = useState(false);
 
   // Password Change Form State
   const [currentPassword, setCurrentPassword] = useState('');
@@ -45,7 +49,8 @@ export default function MainLayout() {
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
 
-  const settingsMenuRef = useRef(null);
+  const desktopSettingsMenuRef = useRef(null);
+  const mobileSettingsMenuRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { goods } = useGoods();
@@ -60,10 +65,55 @@ export default function MainLayout() {
     localStorage.removeItem('gamage_theme');
   }, []);
 
+  // Listen for PWA install prompt & installed state
+  useEffect(() => {
+    const checkStandalone = () => {
+      const standalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+      setIsAppInstalled(standalone);
+    };
+    checkStandalone();
+
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsAppInstalled(true);
+      setShowInstallHelpModal(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallWebApp = async () => {
+    setSettingsOpen(false);
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+      return;
+    }
+    setShowInstallHelpModal(true);
+  };
+
   // Handle outside click to close settings menu
   useEffect(() => {
     const handleOutsideClick = (e) => {
-      if (settingsMenuRef.current && !settingsMenuRef.current.contains(e.target)) {
+      const clickedDesktop = desktopSettingsMenuRef.current?.contains(e.target);
+      const clickedMobile = mobileSettingsMenuRef.current?.contains(e.target);
+      if (!clickedDesktop && !clickedMobile) {
         setSettingsOpen(false);
       }
     };
@@ -133,6 +183,77 @@ export default function MainLayout() {
     (r) => r.rentalStatus === 'ACTIVE' || r.rentalStatus === 'OVERDUE' || r.rentalStatus === 'PARTIALLY_RETURNED'
   ).length;
 
+  const renderSettingsMenuContent = () => (
+    <>
+      {/* User Header */}
+      <div className="p-2 border-bottom mb-2">
+        <div className="d-flex align-items-center gap-2">
+          <div
+            className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
+            style={{ width: '36px', height: '36px', backgroundColor: '#0f172a' }}
+          >
+            <Shield size={18} />
+          </div>
+          <div className="lh-sm">
+            <div className="fw-bold small text-dark">{currentUser?.username || 'Admin'}</div>
+            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+              System Administrator
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className="px-2 py-1 text-uppercase text-muted fw-semibold"
+        style={{ fontSize: '0.68rem', letterSpacing: '0.05em' }}
+      >
+        Settings
+      </div>
+
+      {/* Change Password Button */}
+      <button
+        type="button"
+        onClick={openPasswordModal}
+        className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded mb-1 text-dark"
+        style={{ cursor: 'pointer' }}
+      >
+        <Key size={16} style={{ color: '#0d9488' }} />
+        <span className="small fw-medium">Change Password</span>
+      </button>
+
+      {/* Install Web App Button */}
+      {isAppInstalled ? (
+        <div className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded mb-1 text-success disabled">
+          <CheckCircle2 size={16} />
+          <span className="small fw-medium">Web App Installed</span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={handleInstallWebApp}
+          className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded mb-1 text-dark"
+          style={{ cursor: 'pointer' }}
+        >
+          <Download size={16} style={{ color: '#0d9488' }} />
+          <span className="small fw-medium">Install Web App</span>
+        </button>
+      )}
+
+      <div className="dropdown-divider my-2" />
+
+      {/* Logout Button */}
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded text-danger"
+        style={{ cursor: 'pointer' }}
+      >
+        <LogOut size={16} />
+        <span className="small fw-semibold">Log Out</span>
+      </button>
+    </>
+  );
+
   return (
     <div className="app-container">
       {/* ----------------------------------------------------------------------
@@ -150,7 +271,7 @@ export default function MainLayout() {
             <div className="fw-bold fs-6 text-white text-truncate" style={{ maxWidth: '175px' }}>
               Gamage Rentals
             </div>
-            <div className="text-muted" style={{ fontSize: '0.68rem', letterSpacing: '0.02em' }}>
+            <div style={{ fontSize: '0.68rem', letterSpacing: '0.02em', color: '#94a3b8' }}>
               Admin Portal • Sri Lanka
             </div>
           </div>
@@ -158,8 +279,8 @@ export default function MainLayout() {
 
         <nav className="sidebar-nav pt-3">
           <div
-            className="text-uppercase text-secondary fw-bold px-3 py-1 mb-2"
-            style={{ fontSize: '0.68rem', letterSpacing: '0.08em', opacity: 0.8 }}
+            className="text-uppercase fw-bold px-3 py-1 mb-2"
+            style={{ fontSize: '0.68rem', letterSpacing: '0.08em', color: '#94a3b8' }}
           >
             Admin Menu
           </div>
@@ -203,16 +324,87 @@ export default function MainLayout() {
             );
           })}
         </nav>
+
+        {/* Desktop Sidebar Footer: Admin Profile & Settings */}
+        <div
+          className="mt-auto p-3 position-relative"
+          style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}
+          ref={desktopSettingsMenuRef}
+        >
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((prev) => !prev)}
+            className="btn w-100 d-flex align-items-center justify-content-between py-2 px-3 text-white border-0"
+            style={{
+              borderRadius: '12px',
+              backgroundColor: settingsOpen ? '#0d9488' : 'rgba(255, 255, 255, 0.07)',
+              transition: 'all 0.15s ease-in-out'
+            }}
+            aria-expanded={settingsOpen}
+            aria-label="Settings and user menu"
+          >
+            <div className="d-flex align-items-center gap-2 text-start overflow-hidden">
+              <div
+                className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0"
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  backgroundColor: settingsOpen ? 'rgba(15, 23, 42, 0.4)' : '#0d9488'
+                }}
+              >
+                <Shield size={15} />
+              </div>
+              <div className="lh-sm text-truncate">
+                <div className="small fw-bold text-white text-truncate">
+                  {currentUser?.username || 'Admin'}
+                </div>
+                <div
+                  style={{
+                    fontSize: '0.64rem',
+                    letterSpacing: '0.04em',
+                    color: settingsOpen ? 'rgba(255, 255, 255, 0.85)' : '#94a3b8'
+                  }}
+                >
+                  ADMINISTRATOR
+                </div>
+              </div>
+            </div>
+            <Settings
+              size={17}
+              className="flex-shrink-0"
+              style={{ color: settingsOpen ? '#ffffff' : '#cbd5e1' }}
+            />
+          </button>
+
+          {settingsOpen && (
+            <div
+              className="dropdown-menu show shadow-lg p-2"
+              style={{
+                position: 'absolute',
+                bottom: '100%',
+                left: '12px',
+                right: '12px',
+                marginBottom: '8px',
+                borderRadius: '12px',
+                zIndex: 1050,
+                border: '1px solid rgba(0,0,0,0.1)',
+                backgroundColor: '#ffffff'
+              }}
+            >
+              {renderSettingsMenuContent()}
+            </div>
+          )}
+        </div>
       </aside>
 
       {/* ----------------------------------------------------------------------
-          2. Main Content Topbar & Body
+          2. Main Content Topbar (Mobile only) & Body
           (On mobile, navigation is streamlined via bottom nav bar; sidebar drawer is omitted)
           ---------------------------------------------------------------------- */}
       <div className="main-wrapper">
-        <header className="main-topbar">
+        <header className="main-topbar d-lg-none">
           <div className="d-flex align-items-center gap-2">
-            <div className="d-flex d-lg-none align-items-center gap-2">
+            <div className="d-flex align-items-center gap-2">
               <div
                 className="p-1 rounded text-white d-flex align-items-center justify-content-center shadow-xs"
                 style={{ backgroundColor: '#0d9488' }}
@@ -225,8 +417,8 @@ export default function MainLayout() {
             </div>
           </div>
 
-          {/* Topbar Settings Dropdown Menu */}
-          <div className="position-relative" ref={settingsMenuRef}>
+          {/* Mobile Topbar Settings Dropdown Menu */}
+          <div className="position-relative" ref={mobileSettingsMenuRef}>
             <button
               type="button"
               onClick={() => setSettingsOpen((prev) => !prev)}
@@ -280,54 +472,7 @@ export default function MainLayout() {
                   backgroundColor: '#ffffff'
                 }}
               >
-                {/* User Header */}
-                <div className="p-2 border-bottom mb-2">
-                  <div className="d-flex align-items-center gap-2">
-                    <div
-                      className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
-                      style={{ width: '36px', height: '36px', backgroundColor: '#0f172a' }}
-                    >
-                      <Shield size={18} />
-                    </div>
-                    <div className="lh-sm">
-                      <div className="fw-bold small text-dark">{currentUser?.username || 'Admin'}</div>
-                      <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                        System Administrator
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  className="px-2 py-1 text-uppercase text-muted fw-semibold"
-                  style={{ fontSize: '0.68rem', letterSpacing: '0.05em' }}
-                >
-                  Settings
-                </div>
-
-                {/* Change Password Button */}
-                <button
-                  type="button"
-                  onClick={openPasswordModal}
-                  className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded mb-1 text-dark"
-                  style={{ cursor: 'pointer' }}
-                >
-                  <Key size={16} style={{ color: '#0d9488' }} />
-                  <span className="small fw-medium">Change Password</span>
-                </button>
-
-                <div className="dropdown-divider my-2" />
-
-                {/* Logout Button */}
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded text-danger"
-                  style={{ cursor: 'pointer' }}
-                >
-                  <LogOut size={16} />
-                  <span className="small fw-semibold">Log Out</span>
-                </button>
+                {renderSettingsMenuContent()}
               </div>
             )}
           </div>
@@ -551,6 +696,77 @@ export default function MainLayout() {
                     </button>
                   </div>
                 </form>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ----------------------------------------------------------------------
+          6. Install Web App Instructions Modal (fallback when browser prompt unavailable)
+          ---------------------------------------------------------------------- */}
+      {showInstallHelpModal && (
+        <>
+          <div
+            className="modal-backdrop fade show"
+            style={{ zIndex: 1055, backgroundColor: 'rgba(0,0,0,0.5)' }}
+            onClick={() => setShowInstallHelpModal(false)}
+          />
+          <div
+            className="modal fade show d-block"
+            tabIndex="-1"
+            role="dialog"
+            aria-modal="true"
+            style={{ zIndex: 1060 }}
+          >
+            <div className="modal-dialog modal-dialog-centered">
+              <div className="modal-content border-0 shadow-lg bg-white overflow-hidden" style={{ borderRadius: '16px' }}>
+                <div className="modal-header border-bottom py-3">
+                  <div className="d-flex align-items-center gap-2">
+                    <div
+                      className="p-2 rounded text-white d-flex align-items-center justify-content-center"
+                      style={{ backgroundColor: '#0d9488' }}
+                    >
+                      <Download size={18} />
+                    </div>
+                    <div>
+                      <h5 className="modal-title fw-bold mb-0 fs-6 text-dark">Install Web App</h5>
+                      <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                        Add Gamage Rental to your device home screen or desktop
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    onClick={() => setShowInstallHelpModal(false)}
+                    aria-label="Close"
+                  />
+                </div>
+                <div className="modal-body p-4 small text-dark">
+                  <p className="mb-2 fw-semibold">How to install manually in your browser:</p>
+                  <ul className="mb-0 ps-3 d-flex flex-column gap-2 text-secondary">
+                    <li>
+                      <strong>Chrome / Edge (Desktop):</strong> Click the <strong>Install</strong> icon in the right side of the address bar, or open the browser menu (⋮) and choose <strong>Install app</strong>.
+                    </li>
+                    <li>
+                      <strong>Android (Chrome):</strong> Tap the browser menu (⋮) and select <strong>Add to Home screen</strong> or <strong>Install app</strong>.
+                    </li>
+                    <li>
+                      <strong>iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> button and choose <strong>Add to Home Screen</strong>.
+                    </li>
+                  </ul>
+                </div>
+                <div className="modal-footer bg-light border-top py-2">
+                  <button
+                    type="button"
+                    className="btn text-white fw-medium"
+                    style={{ backgroundColor: '#0d9488' }}
+                    onClick={() => setShowInstallHelpModal(false)}
+                  >
+                    Got it
+                  </button>
+                </div>
               </div>
             </div>
           </div>

@@ -463,23 +463,31 @@ export default function GoodsPage() {
                       </span>
                     </td>
                     <td className="text-end pe-4">
-                      <button
-                        className="btn btn-sm btn-outline-teal me-2 fw-semibold"
-                        onClick={() => openEditModal(item)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="btn btn-sm btn-outline-danger"
-                        onClick={() => {
-                          if (window.confirm(`Are you sure you want to remove ${item.itemName}?`)) {
-                            deactivateEquipment(item.itemCode);
-                            showToast(`Removed ${item.itemName}`, 'secondary');
-                          }
-                        }}
-                      >
-                        Remove
-                      </button>
+                      <div className="d-inline-flex align-items-center justify-content-end gap-2">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-action-edit"
+                          onClick={() => openEditModal(item)}
+                          title="Edit equipment"
+                        >
+                          <Edit2 size={13} />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-action-remove"
+                          onClick={() => {
+                            if (window.confirm(`Are you sure you want to remove ${item.itemName}?`)) {
+                              deactivateEquipment(item.itemCode);
+                              showToast(`Removed ${item.itemName}`, 'secondary');
+                            }
+                          }}
+                          title="Remove equipment"
+                        >
+                          <Trash2 size={13} />
+                          <span>Remove</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
