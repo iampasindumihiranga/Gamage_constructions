@@ -376,7 +376,7 @@ export default function GoodsPage() {
             style={{ borderRadius: '10px' }}
           >
             <PlusCircle size={18} />
-            <span>Add New Tool / Equipment</span>
+            <span>-Add New Tool / Equipment</span>
           </button>
         </div>
       </div>
