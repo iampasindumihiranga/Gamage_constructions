@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useGoods } from './GoodsContext';
 import { rentalService } from '../services/rentalService';
 import { returnService } from '../services/returnService';
+import authService from '../services/authService';
 
 const RentalContext = createContext();
 
@@ -89,7 +90,9 @@ export function RentalProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    refreshRentals();
+    if (authService.isAuthenticated()) {
+      refreshRentals();
+    }
   }, [refreshRentals]);
 
   useEffect(() => {

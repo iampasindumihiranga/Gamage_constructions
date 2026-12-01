@@ -1,19 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Lock, User, AlertCircle, Loader2 } from 'lucide-react';
+import { ShieldCheck, Lock, User, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
 import authService from '../services/authService';
+import { wakeUpBackend, subscribeBackendStatus, getBackendStatus } from '../services/api';
+import { useGoods } from '../context/GoodsContext';
+import { useCustomers } from '../context/CustomerContext';
+import { useRentals } from '../context/RentalContext';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [backendStatus, setBackendStatus] = useState(() => getBackendStatus());
   const navigate = useNavigate();
 
+  const { refreshGoods } = useGoods();
+  const { refreshCustomers } = useCustomers();
+  const { refreshRentals } = useRentals();
+
   useEffect(() => {
+    const unsubscribe = subscribeBackendStatus(setBackendStatus);
+
     if (authService.isAuthenticated()) {
       navigate('/goods', { replace: true });
+      return unsubscribe;
     }
+
+    // Start waking up the Render backend immediately when the login page opens
+    wakeUpBackend().catch(() => {
+      // Do not show an error automatically on page load; login submit will retry if needed
+    });
+
+    return unsubscribe;
   }, [navigate]);
 
   const handleLoginSubmit = async (e) => {
@@ -31,6 +50,9 @@ export default function LoginPage() {
         username: username.trim(),
         password: password.trim()
       });
+
+      // Preload application data once backend is awake and authenticated
+      await Promise.allSettled([refreshGoods(), refreshCustomers(), refreshRentals()]);
       navigate('/goods', { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed. Invalid admin credentials.');
@@ -38,6 +60,9 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  const isWaking = backendStatus.status === 'WAKING';
+  const isReady = backendStatus.status === 'READY';
 
   return (
     <div
@@ -54,14 +79,38 @@ export default function LoginPage() {
           </div>
           <h4 className="fw-bold text-dark mb-1">Gamage Constructions</h4>
           <p className="text-muted small mb-0">Construction Tools & Machinery Rental</p>
-          <div className="mt-2">
+          <div className="mt-2 d-flex flex-wrap justify-content-center gap-2">
             <span className="badge bg-dark text-white px-3 py-1" style={{ fontSize: '0.72rem', letterSpacing: '0.05em' }}>
               ADMINISTRATOR ACCESS ONLY
             </span>
+            {isReady && (
+              <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 d-inline-flex align-items-center gap-1" style={{ fontSize: '0.7rem' }}>
+                <CheckCircle2 size={12} />
+                Server Ready
+              </span>
+            )}
           </div>
         </div>
 
-        {error && (
+        {isWaking && (
+          <div
+            className="alert small d-flex align-items-start gap-2 mb-3 border"
+            role="status"
+            style={{ backgroundColor: '#f0fdfa', borderColor: '#99f6e4', color: '#115e59' }}
+          >
+            <Loader2 size={16} className="flex-shrink-0 mt-1 spin-animation" />
+            <div>
+              <div className="fw-semibold">
+                Starting server... ({backendStatus.elapsedSeconds}s)
+              </div>
+              <div style={{ fontSize: '0.75rem' }}>
+                First request wakes up the backend (~1 min). Please wait—no action needed.
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && !isWaking && (
           <div className="alert alert-danger small d-flex align-items-start gap-2 mb-3" role="alert">
             <AlertCircle size={16} className="flex-shrink-0 mt-1" />
             <div>{error}</div>
@@ -81,6 +130,7 @@ export default function LoginPage() {
                 placeholder="Enter admin username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
+                disabled={loading}
                 autoFocus
                 required
               />
@@ -99,6 +149,7 @@ export default function LoginPage() {
                 placeholder="Enter admin password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                disabled={loading}
                 required
               />
             </div>
@@ -112,7 +163,11 @@ export default function LoginPage() {
             {loading ? (
               <>
                 <Loader2 size={18} className="spin-animation" />
-                <span>Authenticating Admin...</span>
+                <span>
+                  {isWaking
+                    ? `Waking up server (${backendStatus.elapsedSeconds}s)...`
+                    : 'Authenticating Admin...'}
+                </span>
               </>
             ) : (
               'Log In as Admin'

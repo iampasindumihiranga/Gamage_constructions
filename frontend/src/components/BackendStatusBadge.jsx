@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { healthService } from '../services/healthService';
+import { subscribeBackendStatus, getBackendStatus } from '../services/api';
 import { Database, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 
 export default function BackendStatusBadge({ showDetails = false }) {
-  const [status, setStatus] = useState('CHECKING'); // 'UP' | 'DOWN' | 'CHECKING'
+  const [status, setStatus] = useState('CHECKING'); // 'UP' | 'DOWN' | 'CHECKING' | 'WAKING'
   const [details, setDetails] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [backendState, setBackendState] = useState(() => getBackendStatus());
 
   const checkHealth = async () => {
     setLoading(true);
@@ -27,9 +29,18 @@ export default function BackendStatusBadge({ showDetails = false }) {
   };
 
   useEffect(() => {
+    const unsubscribe = subscribeBackendStatus((next) => {
+      setBackendState(next);
+      if (next.status === 'WAKING') {
+        setStatus('WAKING');
+      }
+    });
     checkHealth();
     const interval = setInterval(checkHealth, 30000); // Poll every 30s
-    return () => clearInterval(interval);
+    return () => {
+      unsubscribe();
+      clearInterval(interval);
+    };
   }, []);
 
   return (
@@ -46,7 +57,13 @@ export default function BackendStatusBadge({ showDetails = false }) {
           style={{ width: '8px', height: '8px' }}
         />
         <span className="small fw-semibold text-secondary" style={{ fontSize: '0.75rem' }}>
-          {status === 'UP' ? 'Backend Live' : status === 'DOWN' ? 'Backend Offline' : 'Checking...'}
+          {status === 'UP'
+            ? 'Backend Live'
+            : status === 'WAKING'
+            ? `Waking up (${backendState.elapsedSeconds}s)...`
+            : status === 'DOWN'
+            ? 'Backend Offline'
+            : 'Checking...'}
         </span>
         <button
           onClick={checkHealth}
@@ -55,7 +72,7 @@ export default function BackendStatusBadge({ showDetails = false }) {
           title="Refresh health check"
           style={{ lineHeight: 1 }}
         >
-          <RefreshCw size={12} className={loading ? 'spin-animation' : ''} />
+          <RefreshCw size={12} className={loading || status === 'WAKING' ? 'spin-animation' : ''} />
         </button>
       </div>
 

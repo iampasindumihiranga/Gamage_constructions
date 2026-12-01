@@ -15,11 +15,13 @@ import {
   EyeOff,
   CheckCircle2,
   AlertCircle,
-  Lock
+  Lock,
+  Loader2
 } from 'lucide-react';
 import { useGoods } from '../context/GoodsContext';
 import { useRentals } from '../context/RentalContext';
 import authService from '../services/authService';
+import { subscribeBackendStatus, getBackendStatus } from '../services/api';
 
 // Main navigation items for Admin Management
 const NAVIGATION_ITEMS = [
@@ -44,6 +46,7 @@ export default function MainLayout() {
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
+  const [backendStatus, setBackendStatus] = useState(() => getBackendStatus());
 
   const settingsMenuRef = useRef(null);
   const location = useLocation();
@@ -53,11 +56,12 @@ export default function MainLayout() {
 
   const currentUser = authService.getCurrentUser();
 
-  // Clear any residual theme settings
+  // Clear any residual theme settings and track backend wake-up state
   useEffect(() => {
     document.documentElement.removeAttribute('data-theme');
     document.body.classList.remove('dark-mode');
     localStorage.removeItem('gamage_theme');
+    return subscribeBackendStatus(setBackendStatus);
   }, []);
 
   // Handle outside click to close settings menu
@@ -334,6 +338,23 @@ export default function MainLayout() {
         </header>
 
         <main className="main-content">
+          {backendStatus.status === 'WAKING' && (
+            <div
+              className="alert d-flex align-items-center gap-3 shadow-sm mb-3 border"
+              role="status"
+              style={{ backgroundColor: '#f0fdfa', borderColor: '#99f6e4', color: '#115e59', borderRadius: '12px' }}
+            >
+              <Loader2 size={20} className="flex-shrink-0 spin-animation" />
+              <div>
+                <div className="fw-semibold small">
+                  Waking up backend server... ({backendStatus.elapsedSeconds}s)
+                </div>
+                <div style={{ fontSize: '0.78rem' }}>
+                  First request restarts the server on Render (~1 minute). Your data will appear automatically.
+                </div>
+              </div>
+            </div>
+          )}
           <Outlet />
         </main>
 

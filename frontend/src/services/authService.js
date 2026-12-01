@@ -1,17 +1,20 @@
-import api from './api';
+import api, { wakeUpBackend } from './api';
 
 /**
  * Authentication Service (Admin only).
- * Authenticates against Spring Boot backend with localStorage persistence for credentials.
+ * Wakes up the Render backend on cold start and authenticates against Spring Boot.
  */
 export const authService = {
   login: async (credentials) => {
     const inputUser = credentials.username ? credentials.username.trim() : '';
     const inputPass = credentials.password ? credentials.password.trim() : '';
-    const savedPassword = localStorage.getItem('gamage_admin_password') || 'admin123';
+    const customSavedPassword = localStorage.getItem('gamage_admin_password');
 
-    // Check custom password if updated locally
-    if (inputUser.toLowerCase() === 'admin' && inputPass === savedPassword) {
+    // Wait for Render free-tier backend to finish cold-starting (~1 min) before authenticating
+    await wakeUpBackend();
+
+    // Check custom password if explicitly updated locally via Settings -> Change Password
+    if (inputUser.toLowerCase() === 'admin' && customSavedPassword && inputPass === customSavedPassword) {
       const authData = {
         token: 'admin-token-' + Date.now(),
         username: 'admin',
@@ -46,17 +49,6 @@ export const authService = {
         throw new Error('Invalid admin username or password.');
       }
 
-      if (inputUser.toLowerCase() === 'admin' && inputPass === 'admin123') {
-        const fallbackData = {
-          token: 'admin-token-' + Date.now(),
-          username: 'admin',
-          role: 'ADMIN'
-        };
-        sessionStorage.setItem('goods_rental_token', fallbackData.token);
-        sessionStorage.setItem('goods_rental_user', JSON.stringify(fallbackData));
-        return fallbackData;
-      }
-
       const errorMessage =
         error.message ||
         error.response?.data?.message ||
@@ -79,7 +71,7 @@ export const authService = {
 
   logout: () => {
     try {
-      api.post('/auth/logout').catch(() => {});
+      api.post('/auth/logout', null, { _skipWakeUpGate: true, _skipColdStartRetry: true }).catch(() => {});
     } finally {
       sessionStorage.removeItem('goods_rental_token');
       sessionStorage.removeItem('goods_rental_user');

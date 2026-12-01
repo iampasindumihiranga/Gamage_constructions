@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { customerService } from '../services/customerService';
+import authService from '../services/authService';
 
 const CustomerContext = createContext();
 
@@ -55,7 +56,9 @@ export function CustomerProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    refreshCustomers();
+    if (authService.isAuthenticated()) {
+      refreshCustomers();
+    }
   }, [refreshCustomers]);
 
   useEffect(() => {

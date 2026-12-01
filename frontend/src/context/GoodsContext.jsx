@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { goodsService } from '../services/goodsService';
+import authService from '../services/authService';
 
 const GoodsContext = createContext();
 
@@ -62,7 +63,9 @@ export function GoodsProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    refreshGoods();
+    if (authService.isAuthenticated()) {
+      refreshGoods();
+    }
   }, [refreshGoods]);
 
   useEffect(() => {
