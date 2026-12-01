@@ -16,11 +16,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Lock,
-<<<<<<< HEAD
-  Loader2
-=======
+  Loader2,
   Download
->>>>>>> 7cf133d9acb62b220002c0fb8fc730be178d4297
 } from 'lucide-react';
 import { useGoods } from '../context/GoodsContext';
 import { useRentals } from '../context/RentalContext';

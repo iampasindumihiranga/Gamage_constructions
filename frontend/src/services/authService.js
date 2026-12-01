@@ -2,38 +2,18 @@ import api, { wakeUpBackend } from './api';
 
 /**
  * Authentication Service (Admin only).
-<<<<<<< HEAD
- * Wakes up the Render backend on cold start and authenticates against Spring Boot.
-=======
- * Authenticates and persists password changes against the Spring Boot backend / MongoDB.
->>>>>>> 7cf133d9acb62b220002c0fb8fc730be178d4297
+ * Wakes up the Render backend on cold start and authenticates/persists password changes against Spring Boot / MongoDB.
  */
 export const authService = {
   login: async (credentials) => {
     const inputUser = credentials.username ? credentials.username.trim() : '';
     const inputPass = credentials.password ? credentials.password.trim() : '';
-<<<<<<< HEAD
-    const customSavedPassword = localStorage.getItem('gamage_admin_password');
-
-    // Wait for Render free-tier backend to finish cold-starting (~1 min) before authenticating
-    await wakeUpBackend();
-
-    // Check custom password if explicitly updated locally via Settings -> Change Password
-    if (inputUser.toLowerCase() === 'admin' && customSavedPassword && inputPass === customSavedPassword) {
-      const authData = {
-        token: 'admin-token-' + Date.now(),
-        username: 'admin',
-        role: 'ADMIN'
-      };
-      sessionStorage.setItem('goods_rental_token', authData.token);
-      sessionStorage.setItem('goods_rental_user', JSON.stringify(authData));
-      return authData;
-    }
-=======
 
     // Clear any legacy localStorage password from older builds
     localStorage.removeItem('gamage_admin_password');
->>>>>>> 7cf133d9acb62b220002c0fb8fc730be178d4297
+
+    // Wait for Render free-tier backend to finish cold-starting (~1 min) before authenticating
+    await wakeUpBackend();
 
     try {
       const response = await api.post('/auth/login', {
@@ -56,11 +36,7 @@ export const authService = {
       throw new Error(response.data?.message || 'Invalid admin credentials.');
     } catch (error) {
       if (error.status === 401 || error.response?.status === 401) {
-<<<<<<< HEAD
-        throw new Error('Invalid admin username or password.');
-=======
         throw new Error(error.message || 'Invalid admin username or password.');
->>>>>>> 7cf133d9acb62b220002c0fb8fc730be178d4297
       }
 
       const errorMessage =
