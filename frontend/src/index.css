@@ -93,12 +93,19 @@ h6, .h6 { font-size: 0.95rem !important; font-weight: 600 !important; }
    Touch Targets & Responsiveness
    ------------------------------------------------------------------------------ */
 button, 
-.btn,
+.btn:not(.btn-sm),
 .nav-link,
 .dropdown-item {
   min-height: 40px;
   display: inline-flex;
   align-items: center;
+}
+.btn-sm {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 8px;
 }
 
 /* ------------------------------------------------------------------------------
@@ -355,6 +362,41 @@ button,
 .btn-outline-navy:hover {
   background-color: #f1f5f9;
   color: var(--app-navy-dark);
+}
+
+/* Modern Table Action Buttons */
+.btn-action-edit {
+  color: #0f766e;
+  background-color: #f0fdfa;
+  border: 1px solid #99f6e4;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 0.3rem 0.7rem;
+  transition: all 0.15s ease-in-out;
+}
+.btn-action-edit:hover,
+.btn-action-edit:focus {
+  color: #ffffff;
+  background-color: #0d9488;
+  border-color: #0d9488;
+  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.25);
+}
+
+.btn-action-remove {
+  color: #dc2626;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 0.3rem 0.7rem;
+  transition: all 0.15s ease-in-out;
+}
+.btn-action-remove:hover,
+.btn-action-remove:focus {
+  color: #ffffff;
+  background-color: #dc2626;
+  border-color: #dc2626;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
 }
 
 /* ------------------------------------------------------------------------------

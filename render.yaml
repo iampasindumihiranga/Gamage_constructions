@@ -9,10 +9,10 @@ services:
     healthCheckPath: /api/health/ping
     envVars:
       - key: MONGODB_URI
-        value: mongodb+srv://Pasindu:Pasindu123%40@gamageconstructionsclus.4vutw8r.mongodb.net/goods_rental_db?retryWrites=true&w=majority
+        sync: false
       - key: CORS_ALLOWED_ORIGINS
         value: "http://localhost:5173,http://localhost:3000,https://gamage-rental-frontend.vercel.app,https://gamage-rental-frontend.netlify.app"
       - key: ADMIN_USERNAME
-        value: admin
+        sync: false
       - key: ADMIN_PASSWORD
-        value: admin123
+        sync: false

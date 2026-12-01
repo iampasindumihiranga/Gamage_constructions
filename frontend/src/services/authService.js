@@ -2,12 +2,17 @@ import api, { wakeUpBackend } from './api';
 
 /**
  * Authentication Service (Admin only).
+<<<<<<< HEAD
  * Wakes up the Render backend on cold start and authenticates against Spring Boot.
+=======
+ * Authenticates and persists password changes against the Spring Boot backend / MongoDB.
+>>>>>>> 7cf133d9acb62b220002c0fb8fc730be178d4297
  */
 export const authService = {
   login: async (credentials) => {
     const inputUser = credentials.username ? credentials.username.trim() : '';
     const inputPass = credentials.password ? credentials.password.trim() : '';
+<<<<<<< HEAD
     const customSavedPassword = localStorage.getItem('gamage_admin_password');
 
     // Wait for Render free-tier backend to finish cold-starting (~1 min) before authenticating
@@ -24,6 +29,11 @@ export const authService = {
       sessionStorage.setItem('goods_rental_user', JSON.stringify(authData));
       return authData;
     }
+=======
+
+    // Clear any legacy localStorage password from older builds
+    localStorage.removeItem('gamage_admin_password');
+>>>>>>> 7cf133d9acb62b220002c0fb8fc730be178d4297
 
     try {
       const response = await api.post('/auth/login', {
@@ -46,27 +56,44 @@ export const authService = {
       throw new Error(response.data?.message || 'Invalid admin credentials.');
     } catch (error) {
       if (error.status === 401 || error.response?.status === 401) {
+<<<<<<< HEAD
         throw new Error('Invalid admin username or password.');
+=======
+        throw new Error(error.message || 'Invalid admin username or password.');
+>>>>>>> 7cf133d9acb62b220002c0fb8fc730be178d4297
       }
 
       const errorMessage =
         error.message ||
         error.response?.data?.message ||
-        'Authentication failed. Please verify admin credentials.';
+        'Authentication failed. Please verify backend connectivity and credentials.';
       throw new Error(errorMessage);
     }
   },
 
   changePassword: async (currentPassword, newPassword) => {
-    const activePassword = localStorage.getItem('gamage_admin_password') || 'admin123';
-    if (currentPassword !== activePassword) {
-      throw new Error('Current password is incorrect.');
+    if (!currentPassword || !currentPassword.trim()) {
+      throw new Error('Current password is required.');
     }
-    if (!newPassword || newPassword.length < 6) {
+    if (!newPassword || newPassword.trim().length < 6) {
       throw new Error('New password must be at least 6 characters long.');
     }
-    localStorage.setItem('gamage_admin_password', newPassword);
-    return true;
+
+    const currentUser = authService.getCurrentUser();
+    if (!currentUser?.username) {
+      throw new Error('User session not found. Please log in again.');
+    }
+    const response = await api.post('/auth/change-password', {
+      username: currentUser.username,
+      currentPassword: currentPassword.trim(),
+      newPassword: newPassword.trim()
+    });
+
+    if (response && response.data && response.data.success) {
+      localStorage.removeItem('gamage_admin_password');
+      return true;
+    }
+    throw new Error(response.data?.message || 'Failed to update password.');
   },
 
   logout: () => {

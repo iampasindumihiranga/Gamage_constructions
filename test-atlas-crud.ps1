@@ -2,8 +2,10 @@
 $ErrorActionPreference = "Stop"
 Write-Host "=== Starting MongoDB Atlas Connection & CRUD Verification ===" -ForegroundColor Cyan
 
-# 1. Start backend process
-$env:MONGODB_URI = "mongodb+srv://Pasindu:Pasindu123%40@gamageconstructionsclus.4vutw8r.mongodb.net/goods_rental_db?retryWrites=true&w=majority"
+# 1. Start backend process (requires MONGODB_URI in environment or backend/.env)
+if (-not $env:MONGODB_URI) {
+    throw "MONGODB_URI environment variable is not set. Set it before running this test script."
+}
 $jarPath = "backend\target\goods-rental-management-backend-1.0.0-SNAPSHOT.jar"
 
 Write-Host "Starting Spring Boot JAR with MongoDB Atlas connection..." -ForegroundColor Yellow

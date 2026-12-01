@@ -30,6 +30,8 @@ target/
 
 ### Environment Secrets & Logs ###
 .env
+.env.*
+.env.example
 *.local
 *.log
 certs/*.jks
