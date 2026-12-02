@@ -235,23 +235,6 @@ export default function MainLayout() {
         <span className="small fw-medium">Change Password</span>
       </button>
 
-      {/* Install Web App Button */}
-      {isAppInstalled ? (
-        <div className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded mb-1 text-success disabled">
-          <CheckCircle2 size={16} />
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={handleInstallWebApp}
-          className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded mb-1 text-dark"
-          style={{ cursor: 'pointer' }}
-        >
-          <Download size={16} style={{ color: '#0d9488' }} />
-          <span className="small fw-medium">Install Web App</span>
-        </button>
-      )}
-
       <div className="dropdown-divider my-2" />
 
       {/* Logout Button */}
