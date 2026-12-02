@@ -13,11 +13,12 @@ import {
 import { useCustomers } from '../context/CustomerContext';
 import { useGoods } from '../context/GoodsContext';
 import { useRentals } from '../context/RentalContext';
-import RefreshButton from '../components/RefreshButton';
+import LoadingButton from '../components/LoadingButton';
+import { useAsyncAction } from '../hooks/useAsyncAction';
 
 export default function RentalsPage() {
-  const { customers, searchCustomers, refreshCustomers, loading: customersLoading } = useCustomers();
-  const { goods, refreshGoods, loading: goodsLoading } = useGoods();
+  const { customers, searchCustomers } = useCustomers();
+  const { goods } = useGoods();
   const {
     cart,
     selectedCustomerForRental,
@@ -25,13 +26,8 @@ export default function RentalsPage() {
     addToCart,
     removeFromCart,
     clearCart,
-    createRentalAgreement,
-    refreshRentals,
-    loading: rentalsLoading
+    createRentalAgreement
   } = useRentals();
-
-  const isRefreshing = customersLoading || goodsLoading || rentalsLoading;
-  const handleRefresh = () => Promise.allSettled([refreshCustomers(), refreshGoods(), refreshRentals()]);
 
   // Customer selection state
   const [customerQuery, setCustomerQuery] = useState('');
@@ -43,6 +39,7 @@ export default function RentalsPage() {
   const [itemQuantity, setItemQuantity] = useState(1);
 
   const [notification, setNotification] = useState({ text: '', type: 'success' });
+  const [isIssuingBill, runIssueBill] = useAsyncAction();
 
   const showToast = (text, type = 'success') => {
     setNotification({ text, type });
@@ -104,6 +101,7 @@ export default function RentalsPage() {
 
   // Submit and issue rental agreement / bill
   const handleIssueAgreement = async () => {
+    if (isIssuingBill) return;
     if (cart.length === 0) {
       showToast('Please add at least one equipment item to the bill cart.', 'warning');
       return;
@@ -115,27 +113,28 @@ export default function RentalsPage() {
       return;
     }
 
-    try {
-      const agreement = await createRentalAgreement({
-        customer: selectedCustomerForRental
-      });
+    await runIssueBill(async () => {
+      try {
+        const agreement = await createRentalAgreement({
+          customer: selectedCustomerForRental
+        });
 
-      const customerDisplayName = selectedCustomerForRental.businessName || `${selectedCustomerForRental.firstName || ''} ${selectedCustomerForRental.lastName || ''}`.trim() || 'Customer';
-      showToast(`✅ Bill #${agreement.rentalCode} successfully issued for ${customerDisplayName}!`);
-    } catch (err) {
-      alert(err.message);
-    }
+        const customerDisplayName = selectedCustomerForRental.businessName || `${selectedCustomerForRental.firstName || ''} ${selectedCustomerForRental.lastName || ''}`.trim() || 'Customer';
+        showToast(`✅ Bill #${agreement.rentalCode} successfully issued for ${customerDisplayName}!`);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
   };
 
   return (
     <div className="container-fluid p-2 p-sm-4" style={{ backgroundColor: '#f8fafc', minHeight: '100vh' }}>
       {/* Top Banner / Heading */}
-      <div className="bg-white p-3 p-sm-4 rounded-3 shadow-sm border mb-3 mb-sm-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div className="d-flex align-items-center gap-2">
+      <div className="bg-white p-3 p-sm-4 rounded-3 shadow-sm border mb-3 mb-sm-4">
+        <div className="d-flex align-items-center gap-2 mb-1">
           <CalendarDays className="text-teal" size={26} />
           <h2 className="fw-bold text-dark mb-0">Borrow Equipment & Issue Bill</h2>
         </div>
-        <RefreshButton onClick={handleRefresh} loading={isRefreshing} />
       </div>
 
       {/* Global Notification Toast */}
@@ -173,6 +172,7 @@ export default function RentalsPage() {
                   type="button"
                   className="btn btn-sm btn-link text-danger p-0 border-0 fw-semibold"
                   onClick={() => setSelectedCustomerForRental(null)}
+                  disabled={isIssuingBill}
                 >
                   Change Customer
                 </button>
@@ -380,7 +380,7 @@ export default function RentalsPage() {
 
               <button
                 type="submit"
-                disabled={maxAvailable <= 0}
+                disabled={maxAvailable <= 0 || isIssuingBill}
                 className="btn btn-teal w-100 d-flex align-items-center justify-content-center gap-2 fw-bold py-2 shadow-sm"
                 style={{ minHeight: '44px' }}
               >
@@ -401,7 +401,11 @@ export default function RentalsPage() {
                   <span>Bill Cart ({cart.length} {cart.length === 1 ? 'tool' : 'tools'})</span>
                 </h5>
                 {cart.length > 0 && (
-                  <button className="btn btn-sm btn-link text-danger p-0 fw-semibold" onClick={clearCart}>
+                  <button
+                    className="btn btn-sm btn-link text-danger p-0 fw-semibold"
+                    onClick={clearCart}
+                    disabled={isIssuingBill}
+                  >
                     Clear Cart
                   </button>
                 )}
@@ -442,6 +446,7 @@ export default function RentalsPage() {
                       <button
                         type="button"
                         onClick={() => removeFromCart(item.cartKey || item.itemCode)}
+                        disabled={isIssuingBill}
                         className="btn btn-sm btn-outline-danger flex-shrink-0"
                         title="Remove from cart"
                         style={{ minWidth: '36px', minHeight: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
@@ -455,15 +460,18 @@ export default function RentalsPage() {
             </div>
 
             {/* Confirm & Issue Bill Button */}
-            <button
+            <LoadingButton
+              type="button"
               onClick={handleIssueAgreement}
+              loading={isIssuingBill}
+              loadingText="Issuing Bill..."
               disabled={cart.length === 0}
-              className="btn btn-success w-100 py-3 d-flex align-items-center justify-content-center gap-2 fw-bold fs-6 shadow-sm mt-3"
+              className="btn btn-success w-100 py-3 fw-bold fs-6 shadow-sm mt-3"
               style={{ minHeight: '48px' }}
+              icon={<CheckCircle2 size={20} />}
             >
-              <CheckCircle2 size={20} />
-              <span>Confirm & Issue Bill</span>
-            </button>
+              Confirm & Issue Bill
+            </LoadingButton>
           </div>
         </div>
       </div>

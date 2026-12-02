@@ -20,7 +20,9 @@ import {
   Download
 } from 'lucide-react';
 import { useGoods } from '../context/GoodsContext';
+import { useCustomers } from '../context/CustomerContext';
 import { useRentals } from '../context/RentalContext';
+import { useAsyncAction } from '../hooks/useAsyncAction';
 import authService from '../services/authService';
 import { subscribeBackendStatus, getBackendStatus } from '../services/api';
 
@@ -56,8 +58,16 @@ export default function MainLayout() {
   const mobileSettingsMenuRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { goods } = useGoods();
-  const { rentals, cart, returnLogs } = useRentals();
+  const { goods, loading: goodsLoading, refreshGoods } = useGoods();
+  const { loading: customersLoading, refreshCustomers } = useCustomers();
+  const { rentals, cart, returnLogs, loading: rentalsLoading, refreshRentals } = useRentals();
+  const [isManualRefreshing, runManualRefresh] = useAsyncAction();
+
+  const isRefreshing = isManualRefreshing || goodsLoading || customersLoading || rentalsLoading;
+  const handleRefreshAll = () =>
+    runManualRefresh(async () => {
+      await Promise.allSettled([refreshGoods(), refreshCustomers(), refreshRentals()]);
+    });
 
   const currentUser = authService.getCurrentUser();
 
@@ -229,7 +239,6 @@ export default function MainLayout() {
       {isAppInstalled ? (
         <div className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded mb-1 text-success disabled">
           <CheckCircle2 size={16} />
-          <span className="small fw-medium">Web App Installed</span>
         </div>
       ) : (
         <button
@@ -264,22 +273,41 @@ export default function MainLayout() {
           1. Desktop Sidebar (Dark Navy Blue #0f172a)
           ---------------------------------------------------------------------- */}
       <aside className="desktop-sidebar">
-        <NavLink to="/goods" className="sidebar-brand d-flex align-items-center gap-2">
-          <div
-            className="p-1 rounded text-white d-flex align-items-center justify-content-center shadow-xs"
-            style={{ backgroundColor: '#0d9488' }}
+        <div
+          className="sidebar-brand d-flex align-items-center justify-content-between gap-2"
+          style={{ padding: '0 0.85rem 0 1rem' }}
+        >
+          <NavLink
+            to="/goods"
+            className="d-flex align-items-center gap-2 text-decoration-none text-white min-w-0 flex-grow-1"
           >
-            <HardHat size={22} />
-          </div>
-          <div className="lh-sm">
-            <div className="fw-bold fs-6 text-white text-truncate" style={{ maxWidth: '175px' }}>
-              Gamage Rentals
+            <div
+              className="p-1 rounded text-white d-flex align-items-center justify-content-center shadow-xs flex-shrink-0"
+              style={{ backgroundColor: '#0d9488' }}
+            >
+              <HardHat size={22} />
             </div>
-            <div style={{ fontSize: '0.68rem', letterSpacing: '0.02em', color: '#94a3b8' }}>
-              Admin Portal • Sri Lanka
+            <div className="lh-sm min-w-0">
+              <div className="fw-bold fs-6 text-white text-truncate">
+                Gamage Rentals
+              </div>
+              <div className="text-truncate" style={{ fontSize: '0.68rem', letterSpacing: '0.02em', color: '#94a3b8' }}>
+                Admin Portal • Sri Lanka
+              </div>
             </div>
-          </div>
-        </NavLink>
+          </NavLink>
+
+          <button
+            type="button"
+            onClick={handleRefreshAll}
+            disabled={isRefreshing}
+            title="Refresh records from database"
+            aria-label="Refresh records from database"
+            className="btn btn-sm sidebar-refresh-btn d-flex align-items-center justify-content-center flex-shrink-0"
+          >
+            <RotateCcw size={16} className={isRefreshing ? 'spin-animation' : ''} />
+          </button>
+        </div>
 
         <nav className="sidebar-nav pt-3">
           <div
@@ -421,8 +449,21 @@ export default function MainLayout() {
             </div>
           </div>
 
-          {/* Mobile Topbar Settings Dropdown Menu */}
-          <div className="position-relative" ref={mobileSettingsMenuRef}>
+          {/* Mobile Topbar Refresh & Settings Dropdown Menu */}
+          <div className="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRefreshAll}
+              disabled={isRefreshing}
+              title="Refresh records from database"
+              aria-label="Refresh records from database"
+              className="btn btn-light border d-flex align-items-center justify-content-center shadow-xs"
+              style={{ width: '38px', height: '38px', minHeight: '38px', borderRadius: '50%', padding: 0 }}
+            >
+              <RotateCcw size={16} className={isRefreshing ? 'spin-animation text-teal' : 'text-secondary'} />
+            </button>
+
+            <div className="position-relative" ref={mobileSettingsMenuRef}>
             <button
               type="button"
               onClick={() => setSettingsOpen((prev) => !prev)}
@@ -479,6 +520,7 @@ export default function MainLayout() {
                 {renderSettingsMenuContent()}
               </div>
             )}
+            </div>
           </div>
         </header>
 

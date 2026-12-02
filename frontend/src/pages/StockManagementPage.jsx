@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useGoods } from '../context/GoodsContext';
 import { formatLKR } from '../utils/formatters';
+import LoadingButton from '../components/LoadingButton';
+import { useAsyncAction } from '../hooks/useAsyncAction';
 
 const CATEGORIES = [
   'ALL',
@@ -91,24 +93,28 @@ export default function StockManagementPage() {
     return matchesSearch && matchesCategory && matchesStatus;
   });
 
+  const [isRestocking, runRestock] = useAsyncAction();
+
   // Handle Restock Submit
   const handleRestockSubmit = async (e) => {
     e.preventDefault();
-    if (!restockModalItem) return;
+    if (isRestocking || !restockModalItem) return;
     const qty = parseInt(restockQuantity) || 0;
     if (qty <= 0) {
       showToast('Please enter a valid quantity of 1 or more.', 'danger');
       return;
     }
 
-    try {
-      await addStock(restockModalItem.itemCode, qty);
-      showToast(`Successfully added ${qty} unit(s) to ${restockModalItem.itemName}!`, 'success');
-      setRestockModalItem(null);
-      setRestockQuantity(1);
-    } catch (err) {
-      showToast(err.message || 'Failed to add stock', 'danger');
-    }
+    await runRestock(async () => {
+      try {
+        await addStock(restockModalItem.itemCode, qty);
+        showToast(`Successfully added ${qty} unit(s) to ${restockModalItem.itemName}!`, 'success');
+        setRestockModalItem(null);
+        setRestockQuantity(1);
+      } catch (err) {
+        showToast(err.message || 'Failed to add stock', 'danger');
+      }
+    });
   };
 
   // Handle Send To Maintenance Submit
@@ -548,6 +554,7 @@ export default function StockManagementPage() {
                   type="button"
                   className="btn-close"
                   onClick={() => setRestockModalItem(null)}
+                  disabled={isRestocking}
                   aria-label="Close"
                 />
               </div>
@@ -591,12 +598,17 @@ export default function StockManagementPage() {
                     type="button"
                     className="btn btn-outline-secondary py-2 px-3 fw-medium"
                     onClick={() => setRestockModalItem(null)}
+                    disabled={isRestocking}
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn btn-success py-2 px-4 fw-bold">
+                  <LoadingButton
+                    loading={isRestocking}
+                    loadingText="Saving..."
+                    className="btn btn-success py-2 px-4 fw-bold"
+                  >
                     Confirm Restock
-                  </button>
+                  </LoadingButton>
                 </div>
               </form>
             </div>

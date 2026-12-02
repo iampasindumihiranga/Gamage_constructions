@@ -15,10 +15,11 @@ import {
   Package
 } from 'lucide-react';
 import { useRentals } from '../context/RentalContext';
-import RefreshButton from '../components/RefreshButton';
+import LoadingButton from '../components/LoadingButton';
+import { useAsyncAction } from '../hooks/useAsyncAction';
 
 export default function ReturnsPage() {
-  const { rentals, returnBorrowedItems, loading, refreshRentals } = useRentals();
+  const { rentals, returnBorrowedItems } = useRentals();
 
   const [searchTerm, setSearchTerm] = useState('');
   
@@ -33,6 +34,7 @@ export default function ReturnsPage() {
 
   // Success / Alert message
   const [notification, setNotification] = useState(null);
+  const [isConfirmingReturn, runConfirmReturn] = useAsyncAction();
 
   const showNotification = (msg, type = 'success') => {
     setNotification({ msg, type });
@@ -163,35 +165,37 @@ export default function ReturnsPage() {
 
   // Confirm return action
   const handleConfirmReturn = async () => {
-    if (!confirmModalItem) return;
-    try {
-      const res = await returnBorrowedItems(
-        confirmModalItem.rentalCode,
-        confirmModalItem.itemCode,
-        confirmModalItem.returnQty,
-        confirmModalItem.subCategory
-      );
-
-      const isBillClosed = res?.updatedRental?.rentalStatus === 'CLOSED';
-
-      if (isBillClosed) {
-        showNotification(
-          `✅ Returned ${confirmModalItem.returnQty} unit(s) of "${confirmModalItem.itemName}" for ${confirmModalItem.customerName}! (Kept for ${confirmModalItem.daysCount} days). All items returned — Bill #${confirmModalItem.rentalCode} is now automatically CLOSED!`,
-          'success'
+    if (isConfirmingReturn || !confirmModalItem) return;
+    await runConfirmReturn(async () => {
+      try {
+        const res = await returnBorrowedItems(
+          confirmModalItem.rentalCode,
+          confirmModalItem.itemCode,
+          confirmModalItem.returnQty,
+          confirmModalItem.subCategory
         );
-      } else {
-        const left = confirmModalItem.remainingQuantity - confirmModalItem.returnQty;
-        showNotification(
-          `✅ Returned ${confirmModalItem.returnQty} unit(s) of "${confirmModalItem.itemName}" for ${confirmModalItem.customerName}! (Kept for ${confirmModalItem.daysCount} days). ${left} unit(s) still out with customer. Added back to yard stock.`,
-          'success'
-        );
+
+        const isBillClosed = res?.updatedRental?.rentalStatus === 'CLOSED';
+
+        if (isBillClosed) {
+          showNotification(
+            `✅ Returned ${confirmModalItem.returnQty} unit(s) of "${confirmModalItem.itemName}" for ${confirmModalItem.customerName}! (Kept for ${confirmModalItem.daysCount} days). All items returned — Bill #${confirmModalItem.rentalCode} is now automatically CLOSED!`,
+            'success'
+          );
+        } else {
+          const left = confirmModalItem.remainingQuantity - confirmModalItem.returnQty;
+          showNotification(
+            `✅ Returned ${confirmModalItem.returnQty} unit(s) of "${confirmModalItem.itemName}" for ${confirmModalItem.customerName}! (Kept for ${confirmModalItem.daysCount} days). ${left} unit(s) still out with customer. Added back to yard stock.`,
+            'success'
+          );
+        }
+
+        setReturnQtys((prev) => ({ ...prev, [confirmModalItem.uniqueKey]: 1 }));
+        setConfirmModalItem(null);
+      } catch (err) {
+        showNotification(`❌ Error: ${err.message}`, 'danger');
       }
-
-      setReturnQtys((prev) => ({ ...prev, [confirmModalItem.uniqueKey]: 1 }));
-      setConfirmModalItem(null);
-    } catch (err) {
-      showNotification(`❌ Error: ${err.message}`, 'danger');
-    }
+    });
   };
 
   return (
@@ -205,14 +209,13 @@ export default function ReturnsPage() {
           </div>
         </div>
 
-        <div className="d-flex flex-wrap align-items-center gap-2 w-100 w-sm-auto justify-content-between justify-content-sm-end">
-          <div className="bg-light px-3 py-2 rounded-3 border d-flex align-items-center gap-2 flex-grow-1 flex-sm-grow-0 justify-content-center">
+        <div className="d-flex align-items-center gap-2 w-100 w-sm-auto justify-content-between justify-content-sm-end">
+          <div className="bg-light px-3 py-2 rounded-3 border d-flex align-items-center gap-2 w-100 justify-content-center">
             <Package size={18} className="text-teal flex-shrink-0" />
             <span className="fw-bold text-dark small">
               {activeBills.length} Active Bills ({totalUnitsOut} units out)
             </span>
           </div>
-          <RefreshButton onClick={() => refreshRentals()} loading={loading} />
         </div>
       </div>
 
@@ -659,6 +662,7 @@ export default function ReturnsPage() {
                   type="button"
                   className="btn-close btn-close-white"
                   onClick={() => setConfirmModalItem(null)}
+                  disabled={isConfirmingReturn}
                 ></button>
               </div>
 
@@ -730,19 +734,22 @@ export default function ReturnsPage() {
                     type="button"
                     className="btn btn-secondary w-100 w-sm-auto px-4 d-flex align-items-center justify-content-center text-center"
                     onClick={() => setConfirmModalItem(null)}
+                    disabled={isConfirmingReturn}
                     style={{ minHeight: '42px' }}
                 >
                   Cancel
                 </button>
-                <button
+                <LoadingButton
                   type="button"
-                  className="btn btn-success fw-bold w-100 w-sm-auto px-4 d-flex align-items-center justify-content-center gap-2"
+                  loading={isConfirmingReturn}
+                  loadingText="Processing Return..."
+                  className="btn btn-success fw-bold w-100 w-sm-auto px-4"
                   onClick={handleConfirmReturn}
                   style={{ minHeight: '42px' }}
+                  icon={<Check size={16} />}
                 >
-                  <Check size={16} />
                   Yes, Mark as Returned
-                </button>
+                </LoadingButton>
               </div>
             </div>
           </div>

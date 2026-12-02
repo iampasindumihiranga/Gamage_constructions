@@ -18,7 +18,8 @@ import {
 } from 'lucide-react';
 import { useGoods } from '../context/GoodsContext';
 import { useRentals } from '../context/RentalContext';
-import RefreshButton from '../components/RefreshButton';
+import LoadingButton from '../components/LoadingButton';
+import { useAsyncAction } from '../hooks/useAsyncAction';
 
 const CATEGORIES = [
   'ALL',
@@ -35,8 +36,6 @@ export default function GoodsPage() {
   const navigate = useNavigate();
   const {
     goods,
-    loading,
-    refreshGoods,
     addEquipment,
     generateNextItemCode,
     editEquipment,
@@ -59,6 +58,10 @@ export default function GoodsPage() {
   const [stockItem, setStockItem] = useState(null);
   const [stockToAdd, setStockToAdd] = useState(1);
   const [toastMessage, setToastMessage] = useState({ text: '', type: 'success' });
+  const [isCreatingEquipment, runCreateEquipment] = useAsyncAction();
+  const [isUpdatingEquipment, runUpdateEquipment] = useAsyncAction();
+  const [isAddingStock, runAddStock] = useAsyncAction();
+  const [removingItemCode, setRemovingItemCode] = useState(null);
 
   // Add Equipment Form
   const [newEquipment, setNewEquipment] = useState({
@@ -146,6 +149,7 @@ export default function GoodsPage() {
   // Create Equipment Submit
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    if (isCreatingEquipment) return;
     if (!newEquipment.itemName.trim()) {
       showToast('Please enter the equipment name.', 'danger');
       return;
@@ -171,29 +175,31 @@ export default function GoodsPage() {
     const totalAvail = finalSubs.reduce((sum, s) => sum + s.availableQuantity, 0);
     const code = newEquipment.itemCode || (generateNextItemCode ? generateNextItemCode() : `EQ-${Date.now()}`);
 
-    try {
-      const created = await addEquipment({
-        itemName: newEquipment.itemName.trim(),
-        itemCode: code,
-        availableQuantity: totalAvail,
-        totalQuantity: totalAvail,
-        subCategories: finalSubs,
-        category: 'General Equipment',
-        description: '',
-        imageUrl: '',
-        status: totalAvail > 0 ? 'AVAILABLE' : 'OUT_OF_STOCK'
-      });
-      setShowAddModal(false);
-      showToast(`Added "${created.itemName}" (${created.itemCode}) with ${finalSubs.length} size variant(s)!`);
+    await runCreateEquipment(async () => {
+      try {
+        const created = await addEquipment({
+          itemName: newEquipment.itemName.trim(),
+          itemCode: code,
+          availableQuantity: totalAvail,
+          totalQuantity: totalAvail,
+          subCategories: finalSubs,
+          category: 'General Equipment',
+          description: '',
+          imageUrl: '',
+          status: totalAvail > 0 ? 'AVAILABLE' : 'OUT_OF_STOCK'
+        });
+        setShowAddModal(false);
+        showToast(`Added "${created.itemName}" (${created.itemCode}) with ${finalSubs.length} size variant(s)!`);
 
-      setNewEquipment({
-        itemCode: '',
-        itemName: '',
-        subCategories: [{ name: '', quantity: 1 }]
-      });
-    } catch (err) {
-      showToast(err.message || 'Failed to save equipment', 'danger');
-    }
+        setNewEquipment({
+          itemCode: '',
+          itemName: '',
+          subCategories: [{ name: '', quantity: 1 }]
+        });
+      } catch (err) {
+        showToast(err.message || 'Failed to save equipment', 'danger');
+      }
+    });
   };
 
   // Open Edit Modal
@@ -216,7 +222,7 @@ export default function GoodsPage() {
   // Submit Edit
   const handleEditSubmit = async (e) => {
     e.preventDefault();
-    if (!editItem || !editForm) return;
+    if (isUpdatingEquipment || !editItem || !editForm) return;
 
     if (!editForm.itemName.trim()) {
       showToast('Please enter the equipment name.', 'danger');
@@ -249,20 +255,22 @@ export default function GoodsPage() {
       status: totalAvail > 0 ? 'AVAILABLE' : 'OUT_OF_STOCK'
     };
 
-    try {
-      await editEquipment(editItem.itemCode, updated);
+    await runUpdateEquipment(async () => {
+      try {
+        await editEquipment(editItem.itemCode, updated);
 
-      // If detail modal is open for this item, update it
-      if (selectedDetailItem?.itemCode === editItem.itemCode) {
-        setSelectedDetailItem((prev) => ({ ...prev, ...updated }));
+        // If detail modal is open for this item, update it
+        if (selectedDetailItem?.itemCode === editItem.itemCode) {
+          setSelectedDetailItem((prev) => ({ ...prev, ...updated }));
+        }
+
+        setEditItem(null);
+        setEditForm(null);
+        showToast(`Updated details for "${editForm.itemName}"!`);
+      } catch (err) {
+        showToast(err.message || 'Failed to update equipment', 'danger');
       }
-
-      setEditItem(null);
-      setEditForm(null);
-      showToast(`Updated details for "${editForm.itemName}"!`);
-    } catch (err) {
-      showToast(err.message || 'Failed to update equipment', 'danger');
-    }
+    });
   };
 
   // Deactivate
@@ -283,7 +291,7 @@ export default function GoodsPage() {
   // Add Stock Submit
   const handleStockSubmit = async (e) => {
     e.preventDefault();
-    if (!stockItem) return;
+    if (isAddingStock || !stockItem) return;
 
     const qty = parseInt(stockToAdd) || 0;
     if (qty <= 0) {
@@ -291,23 +299,25 @@ export default function GoodsPage() {
       return;
     }
 
-    try {
-      await addStock(stockItem.itemCode, qty);
+    await runAddStock(async () => {
+      try {
+        await addStock(stockItem.itemCode, qty);
 
-      if (selectedDetailItem?.itemCode === stockItem.itemCode) {
-        setSelectedDetailItem((prev) => ({
-          ...prev,
-          totalQuantity: prev.totalQuantity + qty,
-          availableQuantity: prev.availableQuantity + qty
-        }));
+        if (selectedDetailItem?.itemCode === stockItem.itemCode) {
+          setSelectedDetailItem((prev) => ({
+            ...prev,
+            totalQuantity: prev.totalQuantity + qty,
+            availableQuantity: prev.availableQuantity + qty
+          }));
+        }
+
+        showToast(`Added ${qty} unit(s) to ${stockItem.itemName}! Total stock is now ${stockItem.totalQuantity + qty}.`);
+        setStockItem(null);
+        setStockToAdd(1);
+      } catch (err) {
+        showToast(err.message || 'Failed to add stock', 'danger');
       }
-
-      showToast(`Added ${qty} unit(s) to ${stockItem.itemName}! Total stock is now ${stockItem.totalQuantity + qty}.`);
-      setStockItem(null);
-      setStockToAdd(1);
-    } catch (err) {
-      showToast(err.message || 'Failed to add stock', 'danger');
-    }
+    });
   };
 
   // Direct Rent / Assign Item
@@ -365,7 +375,6 @@ export default function GoodsPage() {
         </div>
 
         <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 w-100 w-lg-auto">
-          <RefreshButton onClick={() => refreshGoods()} loading={loading} />
           <button
             onClick={() => setShowEditSelector(true)}
             className="btn btn-outline-teal py-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-bold shadow-sm"
@@ -480,16 +489,29 @@ export default function GoodsPage() {
                         <button
                           type="button"
                           className="btn btn-sm btn-action-remove"
-                          onClick={() => {
+                          disabled={removingItemCode === item.itemCode}
+                          onClick={async () => {
+                            if (removingItemCode) return;
                             if (window.confirm(`Are you sure you want to remove ${item.itemName}?`)) {
-                              deactivateEquipment(item.itemCode);
-                              showToast(`Removed ${item.itemName}`, 'secondary');
+                              setRemovingItemCode(item.itemCode);
+                              try {
+                                await deactivateEquipment(item.itemCode);
+                                showToast(`Removed ${item.itemName}`, 'secondary');
+                              } catch (err) {
+                                showToast(err.message || 'Failed to remove equipment', 'danger');
+                              } finally {
+                                setRemovingItemCode(null);
+                              }
                             }
                           }}
                           title="Remove equipment"
                         >
-                          <Trash2 size={13} />
-                          <span>Remove</span>
+                          {removingItemCode === item.itemCode ? (
+                            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                          ) : (
+                            <Trash2 size={13} />
+                          )}
+                          <span>{removingItemCode === item.itemCode ? 'Removing...' : 'Remove'}</span>
                         </button>
                       </div>
                     </td>
@@ -797,6 +819,7 @@ export default function GoodsPage() {
                   type="button"
                   className="btn-close"
                   onClick={() => setShowAddModal(false)}
+                  disabled={isCreatingEquipment}
                   aria-label="Close"
                 />
               </div>
@@ -913,12 +936,17 @@ export default function GoodsPage() {
                     type="button"
                     className="btn btn-outline-secondary py-2 px-3 fw-medium"
                     onClick={() => setShowAddModal(false)}
+                    disabled={isCreatingEquipment}
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn btn-teal py-2 px-4 fw-bold">
+                  <LoadingButton
+                    loading={isCreatingEquipment}
+                    loadingText="Saving..."
+                    className="btn btn-teal py-2 px-4 fw-bold"
+                  >
                     Save New Equipment
-                  </button>
+                  </LoadingButton>
                 </div>
               </form>
             </div>
@@ -948,6 +976,7 @@ export default function GoodsPage() {
                   type="button"
                   className="btn-close"
                   onClick={() => setEditItem(null)}
+                  disabled={isUpdatingEquipment}
                   aria-label="Close"
                 />
               </div>
@@ -1044,12 +1073,17 @@ export default function GoodsPage() {
                     type="button"
                     className="btn btn-outline-secondary py-2 px-3 fw-medium"
                     onClick={() => setEditItem(null)}
+                    disabled={isUpdatingEquipment}
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn btn-teal py-2 px-4 fw-bold">
+                  <LoadingButton
+                    loading={isUpdatingEquipment}
+                    loadingText="Saving..."
+                    className="btn btn-teal py-2 px-4 fw-bold"
+                  >
                     Save Changes
-                  </button>
+                  </LoadingButton>
                 </div>
               </form>
             </div>
@@ -1077,6 +1111,7 @@ export default function GoodsPage() {
                   type="button"
                   className="btn-close"
                   onClick={() => setStockItem(null)}
+                  disabled={isAddingStock}
                   aria-label="Close"
                 />
               </div>
@@ -1110,12 +1145,17 @@ export default function GoodsPage() {
                     type="button"
                     className="btn btn-outline-secondary py-2 px-3 fw-medium"
                     onClick={() => setStockItem(null)}
+                    disabled={isAddingStock}
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn btn-teal py-2 px-4 fw-bold">
+                  <LoadingButton
+                    loading={isAddingStock}
+                    loadingText="Saving..."
+                    className="btn btn-teal py-2 px-4 fw-bold"
+                  >
                     Confirm Stock Addition
-                  </button>
+                  </LoadingButton>
                 </div>
               </form>
             </div>

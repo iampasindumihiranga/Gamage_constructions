@@ -23,7 +23,8 @@ import {
   AlertTriangle,
   Trash2
 } from 'lucide-react';
-import RefreshButton from '../components/RefreshButton';
+import LoadingButton from '../components/LoadingButton';
+import { useAsyncAction } from '../hooks/useAsyncAction';
 import { useCustomers } from '../context/CustomerContext';
 import { useRentals } from '../context/RentalContext';
 import { formatLKR } from '../utils/formatters';
@@ -31,9 +32,7 @@ import { formatLKR } from '../utils/formatters';
 export default function CustomersPage() {
   const {
     customers,
-    loading,
     error,
-    refreshCustomers,
     addCustomer,
     editCustomer,
     deleteCustomer,
@@ -51,6 +50,9 @@ export default function CustomersPage() {
   const [viewCustomer, setViewCustomer] = useState(null);
   const [editCustomerTarget, setEditCustomerTarget] = useState(null);
   const [successToast, setSuccessToast] = useState('');
+  const [isCreatingCustomer, runCreateCustomer] = useAsyncAction();
+  const [isUpdatingCustomer, runUpdateCustomer] = useAsyncAction();
+  const [deletingCustomerCode, setDeletingCustomerCode] = useState(null);
 
   // Auto-generated ID preview for modal
   const nextAutoId = generateNextCustomerCode();
@@ -139,33 +141,36 @@ export default function CustomersPage() {
   // Handle new customer form submission
   const handleCreateCustomerSubmit = async (e) => {
     e.preventDefault();
+    if (isCreatingCustomer) return;
     if (!formData.firstName.trim() || !formData.phonePrimary.trim()) {
       alert('Please provide customer name and primary contact phone.');
       return;
     }
 
-    try {
-      const created = await addCustomer(formData);
-      setShowAddModal(false);
-      setSuccessToast(`Customer account created with unique ID: ${created.customerCode || 'Registered'}!`);
-      setTimeout(() => setSuccessToast(''), 5000);
+    await runCreateCustomer(async () => {
+      try {
+        const created = await addCustomer(formData);
+        setShowAddModal(false);
+        setSuccessToast(`Customer account created with unique ID: ${created.customerCode || 'Registered'}!`);
+        setTimeout(() => setSuccessToast(''), 5000);
 
-      // Reset form
-      setFormData({
-        firstName: '',
-        lastName: '',
-        businessName: '',
-        nicOrBrn: '',
-        phonePrimary: '',
-        phoneSecondary: '',
-        email: '',
-        addressLine1: '',
-        city: '',
-        notes: ''
-      });
-    } catch (err) {
-      alert('Failed to save customer: ' + (err?.message || 'Error occurred'));
-    }
+        // Reset form
+        setFormData({
+          firstName: '',
+          lastName: '',
+          businessName: '',
+          nicOrBrn: '',
+          phonePrimary: '',
+          phoneSecondary: '',
+          email: '',
+          addressLine1: '',
+          city: '',
+          notes: ''
+        });
+      } catch (err) {
+        alert('Failed to save customer: ' + (err?.message || 'Error occurred'));
+      }
+    });
   };
 
   // Open Edit Customer Modal
@@ -188,19 +193,22 @@ export default function CustomersPage() {
   // Handle edit customer form submission
   const handleEditCustomerSubmit = async (e) => {
     e.preventDefault();
+    if (isUpdatingCustomer) return;
     if (!editFormData.firstName.trim() || !editFormData.phonePrimary.trim()) {
       alert('Please provide customer name and primary contact phone.');
       return;
     }
 
-    try {
-      await editCustomer(editCustomerTarget.customerCode, editFormData);
-      setEditCustomerTarget(null);
-      setSuccessToast(`Customer ${editCustomerTarget.customerCode} updated successfully.`);
-      setTimeout(() => setSuccessToast(''), 5000);
-    } catch (err) {
-      alert('Failed to update customer: ' + (err?.message || 'Error occurred'));
-    }
+    await runUpdateCustomer(async () => {
+      try {
+        await editCustomer(editCustomerTarget.customerCode, editFormData);
+        setEditCustomerTarget(null);
+        setSuccessToast(`Customer ${editCustomerTarget.customerCode} updated successfully.`);
+        setTimeout(() => setSuccessToast(''), 5000);
+      } catch (err) {
+        alert('Failed to update customer: ' + (err?.message || 'Error occurred'));
+      }
+    });
   };
 
   // Assign Goods & Navigate to Rental Cart
@@ -232,7 +240,6 @@ export default function CustomersPage() {
 
         {/* Action Buttons */}
         <div className="d-flex align-items-center gap-2">
-          <RefreshButton onClick={() => refreshCustomers()} loading={loading} />
           <button
             onClick={() => setShowAddModal(true)}
             className="btn btn-teal d-flex align-items-center justify-content-center gap-2 shadow-sm"
@@ -328,11 +335,11 @@ export default function CustomersPage() {
           <table className="table table-custom table-hover align-middle mb-0">
             <thead>
               <tr>
-                <th style={{ width: '130px' }}>Customer ID</th>
+                <th style={{ width: '130px' }}>ID</th>
                 <th>Customers</th>
-                <th>Contact Phone</th>
+                <th>Phone</th>
                 <th style={{ width: '150px' }}>Location</th>
-                <th>Bill Number</th>
+                <th>Bill #</th>
                 <th className="text-end" style={{ width: '240px' }}>Assign & Actions</th>
               </tr>
             </thead>
@@ -473,21 +480,30 @@ export default function CustomersPage() {
                           </button>
                           <button
                             onClick={async () => {
+                              if (deletingCustomerCode) return;
                               const name = cust.businessName || `${cust.firstName || ''} ${cust.lastName || ''}`.trim() || cust.customerCode;
                               if (window.confirm(`Are you sure you want to remove customer "${name}"?`)) {
+                                setDeletingCustomerCode(cust.customerCode);
                                 try {
                                   await deleteCustomer(cust.customerCode);
                                   setSuccessToast(`Customer "${name}" removed successfully.`);
                                   setTimeout(() => setSuccessToast(''), 5000);
                                 } catch (err) {
                                   alert('Failed to delete customer: ' + (err?.message || 'Error occurred'));
+                                } finally {
+                                  setDeletingCustomerCode(null);
                                 }
                               }
                             }}
+                            disabled={deletingCustomerCode === cust.customerCode}
                             className="btn btn-sm btn-outline-danger py-1 px-2"
                             title="Remove customer account"
                           >
-                            <Trash2 size={14} />
+                            {deletingCustomerCode === cust.customerCode ? (
+                              <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                            ) : (
+                              <Trash2 size={14} />
+                            )}
                           </button>
                         </div>
                       </td>
@@ -528,6 +544,7 @@ export default function CustomersPage() {
                   type="button"
                   className="btn-close"
                   onClick={() => setShowAddModal(false)}
+                  disabled={isCreatingCustomer}
                   aria-label="Close"
                 />
               </div>
@@ -647,12 +664,17 @@ export default function CustomersPage() {
                     type="button"
                     className="btn btn-outline-secondary"
                     onClick={() => setShowAddModal(false)}
+                    disabled={isCreatingCustomer}
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn btn-teal px-4 fw-bold shadow-sm">
+                  <LoadingButton
+                    loading={isCreatingCustomer}
+                    loadingText="Saving..."
+                    className="btn btn-teal px-4 fw-bold shadow-sm"
+                  >
                     Register Customer & Issue ID
-                  </button>
+                  </LoadingButton>
                 </div>
               </form>
             </div>
@@ -688,6 +710,7 @@ export default function CustomersPage() {
                   type="button"
                   className="btn-close"
                   onClick={() => setEditCustomerTarget(null)}
+                  disabled={isUpdatingCustomer}
                   aria-label="Close"
                 />
               </div>
@@ -788,12 +811,17 @@ export default function CustomersPage() {
                     type="button"
                     className="btn btn-outline-secondary"
                     onClick={() => setEditCustomerTarget(null)}
+                    disabled={isUpdatingCustomer}
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn btn-teal px-4 fw-bold shadow-sm">
+                  <LoadingButton
+                    loading={isUpdatingCustomer}
+                    loadingText="Saving..."
+                    className="btn btn-teal px-4 fw-bold shadow-sm"
+                  >
                     Save Changes
-                  </button>
+                  </LoadingButton>
                 </div>
               </form>
             </div>
