@@ -85,7 +85,6 @@ export default function LoginPage() {
             {isReady && (
               <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 d-inline-flex align-items-center gap-1" style={{ fontSize: '0.7rem' }}>
                 <CheckCircle2 size={12} />
-                Server Ready
               </span>
             )}
           </div>
