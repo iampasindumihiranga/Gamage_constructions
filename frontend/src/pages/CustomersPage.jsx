@@ -21,9 +21,9 @@ import {
   Wrench,
   Clock,
   AlertTriangle,
-  RotateCcw,
   Trash2
 } from 'lucide-react';
+import RefreshButton from '../components/RefreshButton';
 import { useCustomers } from '../context/CustomerContext';
 import { useRentals } from '../context/RentalContext';
 import { formatLKR } from '../utils/formatters';
@@ -232,15 +232,7 @@ export default function CustomersPage() {
 
         {/* Action Buttons */}
         <div className="d-flex align-items-center gap-2">
-          <button
-            onClick={() => refreshCustomers()}
-            className="btn btn-outline-secondary d-flex align-items-center gap-1 shadow-sm"
-            title="Refresh records from database"
-            disabled={loading}
-          >
-            <RotateCcw size={16} className={loading ? 'spin-animation' : ''} />
-            <span>Refresh</span>
-          </button>
+          <RefreshButton onClick={() => refreshCustomers()} loading={loading} />
           <button
             onClick={() => setShowAddModal(true)}
             className="btn btn-teal d-flex align-items-center justify-content-center gap-2 shadow-sm"

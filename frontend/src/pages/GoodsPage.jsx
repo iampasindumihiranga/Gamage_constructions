@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useGoods } from '../context/GoodsContext';
 import { useRentals } from '../context/RentalContext';
+import RefreshButton from '../components/RefreshButton';
 
 const CATEGORIES = [
   'ALL',
@@ -34,6 +35,8 @@ export default function GoodsPage() {
   const navigate = useNavigate();
   const {
     goods,
+    loading,
+    refreshGoods,
     addEquipment,
     generateNextItemCode,
     editEquipment,
@@ -362,6 +365,7 @@ export default function GoodsPage() {
         </div>
 
         <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 w-100 w-lg-auto">
+          <RefreshButton onClick={() => refreshGoods()} loading={loading} />
           <button
             onClick={() => setShowEditSelector(true)}
             className="btn btn-outline-teal py-2 px-3 d-flex align-items-center justify-content-center gap-2 fw-bold shadow-sm"

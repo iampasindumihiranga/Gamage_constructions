@@ -13,10 +13,11 @@ import {
 import { useCustomers } from '../context/CustomerContext';
 import { useGoods } from '../context/GoodsContext';
 import { useRentals } from '../context/RentalContext';
+import RefreshButton from '../components/RefreshButton';
 
 export default function RentalsPage() {
-  const { customers, searchCustomers } = useCustomers();
-  const { goods } = useGoods();
+  const { customers, searchCustomers, refreshCustomers, loading: customersLoading } = useCustomers();
+  const { goods, refreshGoods, loading: goodsLoading } = useGoods();
   const {
     cart,
     selectedCustomerForRental,
@@ -24,8 +25,13 @@ export default function RentalsPage() {
     addToCart,
     removeFromCart,
     clearCart,
-    createRentalAgreement
+    createRentalAgreement,
+    refreshRentals,
+    loading: rentalsLoading
   } = useRentals();
+
+  const isRefreshing = customersLoading || goodsLoading || rentalsLoading;
+  const handleRefresh = () => Promise.allSettled([refreshCustomers(), refreshGoods(), refreshRentals()]);
 
   // Customer selection state
   const [customerQuery, setCustomerQuery] = useState('');
@@ -124,11 +130,12 @@ export default function RentalsPage() {
   return (
     <div className="container-fluid p-2 p-sm-4" style={{ backgroundColor: '#f8fafc', minHeight: '100vh' }}>
       {/* Top Banner / Heading */}
-      <div className="bg-white p-3 p-sm-4 rounded-3 shadow-sm border mb-3 mb-sm-4">
-        <div className="d-flex align-items-center gap-2 mb-1">
+      <div className="bg-white p-3 p-sm-4 rounded-3 shadow-sm border mb-3 mb-sm-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div className="d-flex align-items-center gap-2">
           <CalendarDays className="text-teal" size={26} />
           <h2 className="fw-bold text-dark mb-0">Borrow Equipment & Issue Bill</h2>
         </div>
+        <RefreshButton onClick={handleRefresh} loading={isRefreshing} />
       </div>
 
       {/* Global Notification Toast */}

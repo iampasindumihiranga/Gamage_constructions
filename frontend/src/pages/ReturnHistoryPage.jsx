@@ -12,9 +12,10 @@ import {
   X
 } from 'lucide-react';
 import { useRentals } from '../context/RentalContext';
+import RefreshButton from '../components/RefreshButton';
 
 export default function ReturnHistoryPage() {
-  const { returnLogs } = useRentals();
+  const { returnLogs, loading, refreshRentals } = useRentals();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPeriod, setFilterPeriod] = useState('all'); // 'all', 'today', 'week', 'this_month', 'custom_date'
   const [selectedDate, setSelectedDate] = useState('');   // 'YYYY-MM-DD'
@@ -103,11 +104,14 @@ export default function ReturnHistoryPage() {
             <h2 className="mb-0 fw-bold text-dark">Return History</h2>
           </div>
         </div>
-        <div className="d-flex align-items-center justify-content-center gap-2 bg-light px-3 py-2 rounded-3 border w-100 w-sm-auto">
-          <PackageCheck size={20} className="text-success" />
-          <span className="fw-bold text-dark small">
-            Showing {filteredLogs.length} of {returnLogs?.length || 0} Records
-          </span>
+        <div className="d-flex flex-wrap align-items-center justify-content-between justify-content-sm-end gap-2 w-100 w-sm-auto">
+          <div className="d-flex align-items-center justify-content-center gap-2 bg-light px-3 py-2 rounded-3 border flex-grow-1 flex-sm-grow-0">
+            <PackageCheck size={20} className="text-success" />
+            <span className="fw-bold text-dark small">
+              Showing {filteredLogs.length} of {returnLogs?.length || 0} Records
+            </span>
+          </div>
+          <RefreshButton onClick={() => refreshRentals()} loading={loading} />
         </div>
       </div>
 

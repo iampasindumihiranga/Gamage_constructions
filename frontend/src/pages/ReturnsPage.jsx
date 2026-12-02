@@ -15,9 +15,10 @@ import {
   Package
 } from 'lucide-react';
 import { useRentals } from '../context/RentalContext';
+import RefreshButton from '../components/RefreshButton';
 
 export default function ReturnsPage() {
-  const { rentals, returnBorrowedItems } = useRentals();
+  const { rentals, returnBorrowedItems, loading, refreshRentals } = useRentals();
 
   const [searchTerm, setSearchTerm] = useState('');
   
@@ -204,13 +205,14 @@ export default function ReturnsPage() {
           </div>
         </div>
 
-        <div className="d-flex align-items-center gap-2 w-100 w-sm-auto justify-content-between justify-content-sm-end">
-          <div className="bg-light px-3 py-2 rounded-3 border d-flex align-items-center gap-2 w-100 justify-content-center">
+        <div className="d-flex flex-wrap align-items-center gap-2 w-100 w-sm-auto justify-content-between justify-content-sm-end">
+          <div className="bg-light px-3 py-2 rounded-3 border d-flex align-items-center gap-2 flex-grow-1 flex-sm-grow-0 justify-content-center">
             <Package size={18} className="text-teal flex-shrink-0" />
             <span className="fw-bold text-dark small">
               {activeBills.length} Active Bills ({totalUnitsOut} units out)
             </span>
           </div>
+          <RefreshButton onClick={() => refreshRentals()} loading={loading} />
         </div>
       </div>
 

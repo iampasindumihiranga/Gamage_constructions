@@ -81,7 +81,6 @@ export default function LoginPage() {
           <p className="text-muted small mb-0">Construction Tools & Machinery Rental</p>
           <div className="mt-2 d-flex flex-wrap justify-content-center gap-2">
             <span className="badge bg-dark text-white px-3 py-1" style={{ fontSize: '0.72rem', letterSpacing: '0.05em' }}>
-              ADMINISTRATOR ACCESS ONLY
             </span>
             {isReady && (
               <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 d-inline-flex align-items-center gap-1" style={{ fontSize: '0.7rem' }}>
@@ -104,7 +103,7 @@ export default function LoginPage() {
                 Starting server... ({backendStatus.elapsedSeconds}s)
               </div>
               <div style={{ fontSize: '0.75rem' }}>
-                First request wakes up the backend (~1 min). Please wait—no action needed.
+                Please wait—no action needed.
               </div>
             </div>
           </div>
