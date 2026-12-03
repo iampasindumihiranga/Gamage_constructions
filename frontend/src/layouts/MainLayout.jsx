@@ -216,16 +216,7 @@ export default function MainLayout() {
           </div>
         </div>
       </div>
-
-      <div
-        className="px-2 py-1 text-uppercase text-muted fw-semibold"
-        style={{ fontSize: '0.68rem', letterSpacing: '0.05em' }}
-      >
-        Settings
-      </div>
-      <div className="dropdown-divider my-2" />
-
-      {/* Logout Button */}
+            {/* Logout Button */}
       <button
         type="button"
         onClick={handleLogout}
