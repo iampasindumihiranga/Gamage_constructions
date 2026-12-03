@@ -2,7 +2,7 @@ import api, { wakeUpBackend } from './api';
 
 /**
  * Authentication Service (Admin only).
- * Wakes up the Render backend on cold start and authenticates/persists password changes against Spring Boot / MongoDB.
+ * Wakes up the Render backend on cold start and authenticates against Spring Boot / MongoDB.
  */
 export const authService = {
   login: async (credentials) => {
@@ -45,31 +45,6 @@ export const authService = {
         'Authentication failed. Please verify backend connectivity and credentials.';
       throw new Error(errorMessage);
     }
-  },
-
-  changePassword: async (currentPassword, newPassword) => {
-    if (!currentPassword || !currentPassword.trim()) {
-      throw new Error('Current password is required.');
-    }
-    if (!newPassword || newPassword.trim().length < 6) {
-      throw new Error('New password must be at least 6 characters long.');
-    }
-
-    const currentUser = authService.getCurrentUser();
-    if (!currentUser?.username) {
-      throw new Error('User session not found. Please log in again.');
-    }
-    const response = await api.post('/auth/change-password', {
-      username: currentUser.username,
-      currentPassword: currentPassword.trim(),
-      newPassword: newPassword.trim()
-    });
-
-    if (response && response.data && response.data.success) {
-      localStorage.removeItem('gamage_admin_password');
-      return true;
-    }
-    throw new Error(response.data?.message || 'Failed to update password.');
   },
 
   logout: () => {

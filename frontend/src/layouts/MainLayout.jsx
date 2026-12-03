@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Wrench,
@@ -6,18 +6,9 @@ import {
   RotateCcw,
   HardHat,
   LogOut,
-  Shield,
   ShoppingCart,
   History,
-  Settings,
-  Key,
-  Eye,
-  EyeOff,
-  CheckCircle2,
-  AlertCircle,
-  Lock,
-  Loader2,
-  Download
+  Loader2
 } from 'lucide-react';
 import { useGoods } from '../context/GoodsContext';
 import { useCustomers } from '../context/CustomerContext';
@@ -36,26 +27,8 @@ const NAVIGATION_ITEMS = [
 ];
 
 export default function MainLayout() {
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [isAppInstalled, setIsAppInstalled] = useState(false);
-  const [showInstallHelpModal, setShowInstallHelpModal] = useState(false);
-
-  // Password Change Form State
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [passwordError, setPasswordError] = useState('');
-  const [passwordSuccess, setPasswordSuccess] = useState('');
-  const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
   const [backendStatus, setBackendStatus] = useState(() => getBackendStatus());
 
-  const desktopSettingsMenuRef = useRef(null);
-  const mobileSettingsMenuRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { goods, loading: goodsLoading, refreshGoods } = useGoods();
@@ -69,8 +42,6 @@ export default function MainLayout() {
       await Promise.allSettled([refreshGoods(), refreshCustomers(), refreshRentals()]);
     });
 
-  const currentUser = authService.getCurrentUser();
-
   // Clear any residual theme settings and track backend wake-up state
   useEffect(() => {
     document.documentElement.removeAttribute('data-theme');
@@ -79,155 +50,14 @@ export default function MainLayout() {
     return subscribeBackendStatus(setBackendStatus);
   }, []);
 
-  // Listen for PWA install prompt & installed state
-  useEffect(() => {
-    const checkStandalone = () => {
-      const standalone =
-        window.matchMedia('(display-mode: standalone)').matches ||
-        window.navigator.standalone === true;
-      setIsAppInstalled(standalone);
-    };
-    checkStandalone();
-
-    const handleBeforeInstallPrompt = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    };
-
-    const handleAppInstalled = () => {
-      setDeferredPrompt(null);
-      setIsAppInstalled(true);
-      setShowInstallHelpModal(false);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
-  }, []);
-
-  const handleInstallWebApp = async () => {
-    setSettingsOpen(false);
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        setDeferredPrompt(null);
-      }
-      return;
-    }
-    setShowInstallHelpModal(true);
-  };
-
-  // Handle outside click to close settings menu
-  useEffect(() => {
-    const handleOutsideClick = (e) => {
-      const clickedDesktop = desktopSettingsMenuRef.current?.contains(e.target);
-      const clickedMobile = mobileSettingsMenuRef.current?.contains(e.target);
-      if (!clickedDesktop && !clickedMobile) {
-        setSettingsOpen(false);
-      }
-    };
-    if (settingsOpen) {
-      document.addEventListener('mousedown', handleOutsideClick);
-      document.addEventListener('touchstart', handleOutsideClick);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('touchstart', handleOutsideClick);
-    };
-  }, [settingsOpen]);
-
   const handleLogout = () => {
-    setSettingsOpen(false);
     authService.logout();
     navigate('/login', { replace: true });
-  };
-
-  const openPasswordModal = () => {
-    setSettingsOpen(false);
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setPasswordError('');
-    setPasswordSuccess('');
-    setShowPasswordModal(true);
-  };
-
-  const handlePasswordSubmit = async (e) => {
-    e.preventDefault();
-    setPasswordError('');
-    setPasswordSuccess('');
-
-    if (!currentPassword.trim()) {
-      setPasswordError('Please enter your current password.');
-      return;
-    }
-    if (!newPassword.trim() || newPassword.length < 6) {
-      setPasswordError('New password must be at least 6 characters long.');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setPasswordError('New password and confirmation do not match.');
-      return;
-    }
-
-    setIsSubmittingPassword(true);
-    try {
-      await authService.changePassword(currentPassword, newPassword);
-      setPasswordSuccess('Password successfully updated!');
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setTimeout(() => {
-        setShowPasswordModal(false);
-        setPasswordSuccess('');
-      }, 1500);
-    } catch (err) {
-      setPasswordError(err.message || 'Failed to update password.');
-    } finally {
-      setIsSubmittingPassword(false);
-    }
   };
 
   const activeRentalsCount = rentals.filter(
     (r) => r.rentalStatus === 'ACTIVE' || r.rentalStatus === 'OVERDUE' || r.rentalStatus === 'PARTIALLY_RETURNED'
   ).length;
-
-  const renderSettingsMenuContent = () => (
-    <>
-      {/* User Header */}
-      <div className="p-2 border-bottom mb-2">
-        <div className="d-flex align-items-center gap-2">
-          <div
-            className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
-            style={{ width: '36px', height: '36px', backgroundColor: '#0f172a' }}
-          >
-            <Shield size={18} />
-          </div>
-          <div className="lh-sm">
-            <div className="fw-bold small text-dark">{currentUser?.username || 'Admin'}</div>
-            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-              System Administrator
-            </div>
-          </div>
-        </div>
-      </div>
-            {/* Logout Button */}
-      <button
-        type="button"
-        onClick={handleLogout}
-        className="dropdown-item d-flex align-items-center gap-2 py-2 px-3 rounded text-danger"
-        style={{ cursor: 'pointer' }}
-      >
-        <LogOut size={16} />
-        <span className="small fw-semibold">Log Out</span>
-      </button>
-    </>
-  );
 
   return (
     <div className="app-container">
@@ -252,9 +82,6 @@ export default function MainLayout() {
             <div className="lh-sm min-w-0">
               <div className="fw-bold fs-6 text-white text-truncate">
                 Gamage Rentals
-              </div>
-              <div className="text-truncate" style={{ fontSize: '0.68rem', letterSpacing: '0.02em', color: '#94a3b8' }}>
-                Admin Portal • Sri Lanka
               </div>
             </div>
           </NavLink>
@@ -319,75 +146,26 @@ export default function MainLayout() {
           })}
         </nav>
 
-        {/* Desktop Sidebar Footer: Admin Profile & Settings */}
+        {/* Desktop Sidebar Footer: Log Out */}
         <div
-          className="mt-auto p-3 position-relative"
+          className="mt-auto p-3"
           style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}
-          ref={desktopSettingsMenuRef}
         >
           <button
             type="button"
-            onClick={() => setSettingsOpen((prev) => !prev)}
-            className="btn w-100 d-flex align-items-center justify-content-between py-2 px-3 text-white border-0"
+            onClick={handleLogout}
+            className="btn w-100 d-flex align-items-center justify-content-center gap-2 py-2 px-3 border-0 fw-semibold"
             style={{
               borderRadius: '12px',
-              backgroundColor: settingsOpen ? '#0d9488' : 'rgba(255, 255, 255, 0.07)',
+              backgroundColor: 'rgba(239, 68, 68, 0.16)',
+              color: '#fca5a5',
               transition: 'all 0.15s ease-in-out'
             }}
-            aria-expanded={settingsOpen}
-            aria-label="Settings and user menu"
+            aria-label="Log Out"
           >
-            <div className="d-flex align-items-center gap-2 text-start overflow-hidden">
-              <div
-                className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0"
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  backgroundColor: settingsOpen ? 'rgba(15, 23, 42, 0.4)' : '#0d9488'
-                }}
-              >
-                <Shield size={15} />
-              </div>
-              <div className="lh-sm text-truncate">
-                <div className="small fw-bold text-white text-truncate">
-                  {currentUser?.username || 'Admin'}
-                </div>
-                <div
-                  style={{
-                    fontSize: '0.64rem',
-                    letterSpacing: '0.04em',
-                    color: settingsOpen ? 'rgba(255, 255, 255, 0.85)' : '#94a3b8'
-                  }}
-                >
-                  ADMINISTRATOR
-                </div>
-              </div>
-            </div>
-            <Settings
-              size={17}
-              className="flex-shrink-0"
-              style={{ color: settingsOpen ? '#ffffff' : '#cbd5e1' }}
-            />
+            <LogOut size={17} />
+            <span className="small">Log Out</span>
           </button>
-
-          {settingsOpen && (
-            <div
-              className="dropdown-menu show shadow-lg p-2"
-              style={{
-                position: 'absolute',
-                bottom: '100%',
-                left: '12px',
-                right: '12px',
-                marginBottom: '8px',
-                borderRadius: '12px',
-                zIndex: 1050,
-                border: '1px solid rgba(0,0,0,0.1)',
-                backgroundColor: '#ffffff'
-              }}
-            >
-              {renderSettingsMenuContent()}
-            </div>
-          )}
         </div>
       </aside>
 
@@ -411,7 +189,7 @@ export default function MainLayout() {
             </div>
           </div>
 
-          {/* Mobile Topbar Refresh & Settings Dropdown Menu */}
+          {/* Mobile Topbar Refresh & Log Out */}
           <div className="d-flex align-items-center gap-2">
             <button
               type="button"
@@ -425,64 +203,17 @@ export default function MainLayout() {
               <RotateCcw size={16} className={isRefreshing ? 'spin-animation text-teal' : 'text-secondary'} />
             </button>
 
-            <div className="position-relative" ref={mobileSettingsMenuRef}>
             <button
               type="button"
-              onClick={() => setSettingsOpen((prev) => !prev)}
-              className={`btn d-flex align-items-center gap-2 py-1 px-2 px-sm-3 border shadow-xs ${
-                settingsOpen ? 'text-white border-0' : 'btn-light text-dark'
-              }`}
-              style={{
-                borderRadius: '24px',
-                minHeight: '38px',
-                backgroundColor: settingsOpen ? '#0d9488' : undefined,
-                transition: 'all 0.15s ease-in-out'
-              }}
-              aria-expanded={settingsOpen}
-              aria-label="Settings and user menu"
+              onClick={handleLogout}
+              title="Log Out"
+              aria-label="Log Out"
+              className="btn btn-light border d-flex align-items-center gap-2 py-1 px-3 text-danger shadow-xs fw-semibold"
+              style={{ borderRadius: '24px', minHeight: '38px' }}
             >
-              <div
-                className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-xs"
-                style={{
-                  width: '28px',
-                  height: '28px',
-                  backgroundColor: '#0f172a',
-                  fontSize: '0.78rem'
-                }}
-              >
-                <Shield size={14} />
-              </div>
-              <div className="d-none d-sm-block text-start lh-1 me-1">
-                <div className="small fw-bold text-truncate" style={{ maxWidth: '100px' }}>
-                  {currentUser?.username || 'Admin'}
-                </div>
-                <div className={settingsOpen ? 'text-white-50' : 'text-muted'} style={{ fontSize: '0.62rem' }}>
-                  ADMINISTRATOR
-                </div>
-              </div>
-              <Settings size={17} className={settingsOpen ? 'text-white' : 'text-secondary'} />
+              <LogOut size={16} />
+              <span className="small">Log Out</span>
             </button>
-
-            {/* Settings Dropdown Card */}
-            {settingsOpen && (
-              <div
-                className="dropdown-menu dropdown-menu-end show shadow-lg p-2"
-                style={{
-                  position: 'absolute',
-                  top: '100%',
-                  right: 0,
-                  marginTop: '8px',
-                  minWidth: '220px',
-                  borderRadius: '12px',
-                  zIndex: 1050,
-                  border: '1px solid rgba(0,0,0,0.1)',
-                  backgroundColor: '#ffffff'
-                }}
-              >
-                {renderSettingsMenuContent()}
-              </div>
-            )}
-            </div>
           </div>
         </header>
 
@@ -551,252 +282,6 @@ export default function MainLayout() {
           })}
         </nav>
       </div>
-
-      {/* ----------------------------------------------------------------------
-          5. Change Password Modal Dialog
-          ---------------------------------------------------------------------- */}
-      {showPasswordModal && (
-        <>
-          <div
-            className="modal-backdrop fade show"
-            style={{ zIndex: 1055, backgroundColor: 'rgba(0,0,0,0.5)' }}
-            onClick={() => !isSubmittingPassword && setShowPasswordModal(false)}
-          />
-          <div
-            className="modal fade show d-block"
-            tabIndex="-1"
-            role="dialog"
-            aria-modal="true"
-            style={{ zIndex: 1060 }}
-          >
-            <div className="modal-dialog modal-dialog-centered">
-              <div className="modal-content border-0 shadow-lg bg-white overflow-hidden" style={{ borderRadius: '16px' }}>
-                <div className="modal-header border-bottom py-3">
-                  <div className="d-flex align-items-center gap-2">
-                    <div
-                      className="p-2 rounded text-white d-flex align-items-center justify-content-center"
-                      style={{ backgroundColor: '#0d9488' }}
-                    >
-                      <Lock size={18} />
-                    </div>
-                    <div>
-                      <h5 className="modal-title fw-bold mb-0 fs-6 text-dark">Change Admin Password</h5>
-                      <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                        Update your administrator login credentials
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-close"
-                    onClick={() => setShowPasswordModal(false)}
-                    disabled={isSubmittingPassword}
-                    aria-label="Close"
-                  />
-                </div>
-
-                <form onSubmit={handlePasswordSubmit}>
-                  <div className="modal-body p-4">
-                    {passwordError && (
-                      <div className="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 mb-3 small rounded-3">
-                        <AlertCircle size={16} className="flex-shrink-0" />
-                        <span>{passwordError}</span>
-                      </div>
-                    )}
-
-                    {passwordSuccess && (
-                      <div className="alert alert-success d-flex align-items-center gap-2 py-2 px-3 mb-3 small rounded-3">
-                        <CheckCircle2 size={16} className="flex-shrink-0" />
-                        <span>{passwordSuccess}</span>
-                      </div>
-                    )}
-
-                    {/* Current Password Field */}
-                    <div className="mb-3">
-                      <label className="form-label small fw-semibold text-secondary">
-                        Current Password <span className="text-danger">*</span>
-                      </label>
-                      <div className="input-group">
-                        <input
-                          type={showCurrent ? 'text' : 'password'}
-                          className="form-control"
-                          value={currentPassword}
-                          onChange={(e) => setCurrentPassword(e.target.value)}
-                          placeholder="Enter current password"
-                          required
-                          disabled={isSubmittingPassword}
-                          autoFocus
-                        />
-                        <button
-                          type="button"
-                          className="btn btn-outline-secondary"
-                          onClick={() => setShowCurrent((p) => !p)}
-                          tabIndex="-1"
-                        >
-                          {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* New Password Field */}
-                    <div className="mb-3">
-                      <label className="form-label small fw-semibold text-secondary">
-                        New Password <span className="text-danger">*</span>
-                      </label>
-                      <div className="input-group">
-                        <input
-                          type={showNew ? 'text' : 'password'}
-                          className="form-control"
-                          value={newPassword}
-                          onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="Minimum 6 characters"
-                          required
-                          minLength={6}
-                          disabled={isSubmittingPassword}
-                        />
-                        <button
-                          type="button"
-                          className="btn btn-outline-secondary"
-                          onClick={() => setShowNew((p) => !p)}
-                          tabIndex="-1"
-                        >
-                          {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Confirm Password Field */}
-                    <div className="mb-2">
-                      <label className="form-label small fw-semibold text-secondary">
-                        Confirm New Password <span className="text-danger">*</span>
-                      </label>
-                      <div className="input-group">
-                        <input
-                          type={showConfirm ? 'text' : 'password'}
-                          className="form-control"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          placeholder="Re-enter new password"
-                          required
-                          disabled={isSubmittingPassword}
-                        />
-                        <button
-                          type="button"
-                          className="btn btn-outline-secondary"
-                          onClick={() => setShowConfirm((p) => !p)}
-                          tabIndex="-1"
-                        >
-                          {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="modal-footer border-top py-3">
-                    <button
-                      type="button"
-                      className="btn btn-light border"
-                      onClick={() => setShowPasswordModal(false)}
-                      disabled={isSubmittingPassword}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="btn text-white fw-medium d-flex align-items-center gap-2"
-                      style={{ backgroundColor: '#0d9488' }}
-                      disabled={isSubmittingPassword}
-                    >
-                      {isSubmittingPassword ? (
-                        <>
-                          <span className="spinner-border spinner-border-sm" role="status" />
-                          <span>Updating...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Key size={16} />
-                          <span>Save Password</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* ----------------------------------------------------------------------
-          6. Install Web App Instructions Modal (fallback when browser prompt unavailable)
-          ---------------------------------------------------------------------- */}
-      {showInstallHelpModal && (
-        <>
-          <div
-            className="modal-backdrop fade show"
-            style={{ zIndex: 1055, backgroundColor: 'rgba(0,0,0,0.5)' }}
-            onClick={() => setShowInstallHelpModal(false)}
-          />
-          <div
-            className="modal fade show d-block"
-            tabIndex="-1"
-            role="dialog"
-            aria-modal="true"
-            style={{ zIndex: 1060 }}
-          >
-            <div className="modal-dialog modal-dialog-centered">
-              <div className="modal-content border-0 shadow-lg bg-white overflow-hidden" style={{ borderRadius: '16px' }}>
-                <div className="modal-header border-bottom py-3">
-                  <div className="d-flex align-items-center gap-2">
-                    <div
-                      className="p-2 rounded text-white d-flex align-items-center justify-content-center"
-                      style={{ backgroundColor: '#0d9488' }}
-                    >
-                      <Download size={18} />
-                    </div>
-                    <div>
-                      <h5 className="modal-title fw-bold mb-0 fs-6 text-dark">Install Web App</h5>
-                      <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                        Add Gamage Rental to your device home screen or desktop
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-close"
-                    onClick={() => setShowInstallHelpModal(false)}
-                    aria-label="Close"
-                  />
-                </div>
-                <div className="modal-body p-4 small text-dark">
-                  <p className="mb-2 fw-semibold">How to install manually in your browser:</p>
-                  <ul className="mb-0 ps-3 d-flex flex-column gap-2 text-secondary">
-                    <li>
-                      <strong>Chrome / Edge (Desktop):</strong> Click the <strong>Install</strong> icon in the right side of the address bar, or open the browser menu (⋮) and choose <strong>Install app</strong>.
-                    </li>
-                    <li>
-                      <strong>Android (Chrome):</strong> Tap the browser menu (⋮) and select <strong>Add to Home screen</strong> or <strong>Install app</strong>.
-                    </li>
-                    <li>
-                      <strong>iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> button and choose <strong>Add to Home Screen</strong>.
-                    </li>
-                  </ul>
-                </div>
-                <div className="modal-footer bg-light border-top py-2">
-                  <button
-                    type="button"
-                    className="btn text-white fw-medium"
-                    style={{ backgroundColor: '#0d9488' }}
-                    onClick={() => setShowInstallHelpModal(false)}
-                  >
-                    Got it
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
     </div>
   );
 }

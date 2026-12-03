@@ -3,7 +3,6 @@ package com.goodsrental.controller;
 import com.goodsrental.dto.ApiResponse;
 import com.goodsrental.dto.AuthRequest;
 import com.goodsrental.dto.AuthResponse;
-import com.goodsrental.dto.ChangePasswordRequest;
 import com.goodsrental.model.User;
 import com.goodsrental.repository.UserRepository;
 import jakarta.validation.Valid;
@@ -77,37 +76,6 @@ public class AuthController {
         return ResponseEntity
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(ApiResponse.error("Invalid admin username or password."));
-    }
-
-    @PostMapping("/change-password")
-    public ResponseEntity<ApiResponse<String>> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
-        ensureDefaultAdminExists();
-
-        String targetUsername = request.getUsername() != null ? request.getUsername().trim() : "";
-        if (targetUsername.isEmpty()) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Username is required."));
-        }
-
-        Optional<User> userOpt = userRepository.findByUsernameIgnoreCase(targetUsername);
-        if (userOpt.isEmpty()) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body(ApiResponse.error("User account not found."));
-        }
-
-        User user = userOpt.get();
-        if (!passwordEncoder.matches(request.getCurrentPassword().trim(), user.getPasswordHash())) {
-            return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Current password is incorrect."));
-        }
-
-        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword().trim()));
-        userRepository.save(user);
-
-        return ResponseEntity.ok(ApiResponse.success("Password updated successfully in database", null));
     }
 
     @PostMapping("/logout")
